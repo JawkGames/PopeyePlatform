@@ -12,12 +12,40 @@ const musicOn = () => mode === 0;
 
 let ctx = null;
 
+// ---- Gerçek ses dosyaları (assets/audio). Yüklenemezse eski sentez devreye girer. ----
+const SFX_FILES = ['shoot','special','jump','land','hurt','enemyHit','deflect','explode','bigExplode','pickup','oneUp','select','move','door','error','death','bossFill','victory','stomp'];
+const bufs = {};
+let loading = false;
+function loadAll(c) {
+    if (loading) return;
+    loading = true;
+    const names = [...SFX_FILES, ...Object.keys(TRACKS).map((n) => 'music_' + n)];
+    for (const n of names) {
+        fetch(`assets/audio/${n}.wav`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+            .then((ab) => new Promise((ok, no) => c.decodeAudioData(ab, ok, no)))
+            .then((b) => { bufs[n] = b; if (n === 'music_' + track) restartMusic(); })
+            .catch(() => { /* dosya yok → sentez */ });
+    }
+}
+let musicSrc = null;
+function stopMusicSrc() { if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* */ } musicSrc = null; } }
+function restartMusic() {
+    stopMusicSrc();
+    const c = ctx;
+    if (!c || !track || !musicOn() || !bufs['music_' + track]) return;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = bufs['music_' + track]; s.loop = true; g.gain.value = SOUND.music * 2.2;
+    s.connect(g).connect(c.destination); s.start();
+    musicSrc = s;
+}
+
 function ac() {
     if (!SOUND.enabled || mode === 2) return null;
     if (!ctx) {
         const C = window.AudioContext || window.webkitAudioContext;
         if (!C) return null;
         try { ctx = new C(); } catch (e) { return null; }
+        loadAll(ctx);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -82,6 +110,7 @@ let track = null, step = 0, timer = null, nextAt = 0;
 function musicTick() {
     const c = ctx;
     if (!c || !track || !musicOn() || c.state !== 'running') { nextAt = 0; return; }
+    if (bufs['music_' + track]) { if (!musicSrc) restartMusic(); return; }
     const tr = TRACKS[track];
     const stepSec = 60 / tr.bpm / 2;
     if (!nextAt || nextAt < c.currentTime) nextAt = c.currentTime + 0.05;
@@ -98,16 +127,20 @@ function musicTick() {
 }
 
 export const Sfx = {
-    play(name) { if (!sfxOn()) return; try { SOUNDS[name] && SOUNDS[name](); } catch (e) { /* ses yoksa sorun değil */ } },
+    play(name) {
+        if (!sfxOn()) return;
+        const c = ac();
+        if (c && bufs[name]) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = bufs[name]; g.gain.value = SOUND.volume * 3; s.connect(g).connect(c.destination); s.start(); return; }
+        try { SOUNDS[name] && SOUNDS[name](); } catch (e) { /* ses yoksa sorun değil */ } },
     unlock() { ac(); },
 
     /** Müzik çal (aynı parça çalıyorsa baştan başlatmaz). */
     music(name) {
         if (!TRACKS[name]) return;
-        if (track !== name) { track = name; step = 0; nextAt = 0; }
+        if (track !== name) { track = name; step = 0; nextAt = 0; stopMusicSrc(); }
         if (!timer) timer = setInterval(musicTick, 60);
     },
-    stopMusic() { track = null; },
+    stopMusic() { track = null; stopMusicSrc(); },
 
     get mode() { return mode; },
     /** Ses düğmesi: açık → müzik kapalı → hepsi kapalı → açık */
@@ -115,6 +148,7 @@ export const Sfx = {
         mode = (mode + 1) % 3;
         localStorage.setItem(MODE_KEY, String(mode));
         nextAt = 0;
+        if (!musicOn()) stopMusicSrc();
         return mode;
     }
 };

@@ -4,6 +4,7 @@
 // =====================================================================
 import { ASSETS, TILESET } from '../config/assets.js';
 import { ATLAS } from '../config/atlas.gen.js';
+import '../config/atlas.extra.js';
 import { ART, TILE_SHEET, IMAGES, EXTRA } from '../config/sprites.js';
 import { TILE } from '../config/game.js';
 import { T } from '../levels/legend.js';
