@@ -56,13 +56,21 @@ export const ART = {
     beam:          { tex: 'fx', frame: 'proj_magnet_beam', w: 26, anchor: 'center' },
     explosion:     { tex: 'fx', frame: 'fx_boom1', w: 64, anchor: 'center' },
 
+    // assets/extra (tek parça görseller, kare adı 'img')
+    saw:           { tex: 'x_saw', frame: 'img', w: 32, anchor: 'center' },
+    enemy_bullet:  { tex: 'x_enemy_bullet', frame: 'img', w: 11, anchor: 'center' },
+    missile:       { tex: 'x_missile', frame: 'img', w: 26, anchor: 'center', face: 158 },
+    spark:         { tex: 'x_spark', frame: 'img', h: 11, anchor: 'center' },
+    checkpoint:    { tex: 'x_checkpoint', frame: 'img', h: 34 },
+    boss_guardian_iron: { tex: 'x_boss_guardian_iron', frame: 'img', h: 96 },
+
     platform:      { tex: 'tl', frame: 'moving_pad', w: 100, h: 30, anchor: 'top' },
     bridge:        { tex: 'tl', frame: 'moving_pad', w: 100, h: 24, anchor: 'top' },
     door:          { tex: 'tl', frame: 'boss_door_closed', w: 34, h: 34, anchor: 'center' },
     breakable:     { tex: 'fx', frame: 'prop_blast_wall', w: 33, anchor: 'center' },
-    ice_wall:      { tex: 'fx', frame: 'prop_ice_barrier', w: 33, anchor: 'center' },
-    cable_gate:    { tex: 'fx', frame: 'prop_cable_gate', w: 33, anchor: 'center' },
-    rhythm:        { tex: 'fx', frame: 'prop_rhythm_block', w: 34, anchor: 'center' },
+    ice_wall:      { tex: 'x_ice_wall', frame: 'img', w: 33, anchor: 'center' },
+    cable_gate:    { tex: 'x_cable_gate', frame: 'img', w: 33, anchor: 'center' },
+    rhythm:        { tex: 'x_rhythm_block', frame: 'img', w: 34, anchor: 'center' },
 
     pickup_hp_s:   { tex: 'fx', frame: 'item_spinach_s', h: 15, anchor: 'center' },
     pickup_hp_l:   { tex: 'fx', frame: 'item_spinach_l', h: 23, anchor: 'center' },
@@ -71,6 +79,18 @@ export const ART = {
     pickup_1up:    { tex: 'fx', frame: 'item_1up', w: 24, anchor: 'center' },
     pickup_kopru:  { tex: 'fx', frame: 'proj_magnet_beam', w: 22, anchor: 'center' }
 };
+
+/**
+ * Tek parça ek görseller (assets/extra/<ad>.webp) → doku 'x_<ad>', tek kare 'img'.
+ * ART'ta tex: 'x_<ad>' ile kullanılır; bant / ışın / ateş sütunu kendi kodunda çizilir.
+ */
+export const EXTRA = [
+    'saw', 'enemy_bullet', 'missile', 'spark', 'checkpoint', 'conveyor', 'electric_beam',
+    'fire_pillar', 'cable_gate', 'ice_wall', 'rhythm_block', 'boss_guardian_iron'
+];
+
+/** Hazır yapılar için doku adları */
+export const HAZARD_ART = { conveyor: 'x_conveyor', beam: 'x_electric_beam', pillar: 'x_fire_pillar' };
 
 /** Patlama animasyonu kareleri */
 export const BOOM_FRAMES = ['fx_boom1', 'fx_boom2', 'fx_boom3'];
@@ -123,3 +143,4 @@ for (const s of Object.values(STAGE_ART)) {
     IMAGES[s.portrait] = `assets/ui/${s.portrait}.webp`;
 }
 for (const k of Object.values(WEAPON_ICONS)) IMAGES[k] = `assets/ui/${k}.webp`;
+for (const k of EXTRA) IMAGES['x_' + k] = `assets/extra/${k}.webp`;

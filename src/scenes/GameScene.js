@@ -12,7 +12,7 @@ import { LEVELS } from '../levels/index.js';
 import { T, SOLID_TILES } from '../levels/legend.js';
 import { parseLevel } from '../systems/LevelBuilder.js';
 import { getTilesetKey, attachArt, applyDisplay, setBodyWorldSize, hasArt } from '../systems/Textures.js';
-import { buildTileArt, addBackground } from '../systems/TileArt.js';
+import { buildTileArt, addBackground, addConveyors } from '../systems/TileArt.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
@@ -57,6 +57,7 @@ export class GameScene extends Phaser.Scene {
         // görünen karolar (Gemini çizimleri) + arka plan; çarpışma katmanı görünmez olur
         this.tileArt = buildTileArt(this, lv, def.id);
         if (this.tileArt) this.layer.setVisible(false);
+        this.belts = this.tileArt ? addConveyors(this, lv) : null;
         this.bg = addBackground(this, def.id);
         if (this.bg) this.cameras.main.setBackgroundColor(0x000000);
         // tek yönlü platformlar ve merdiven tepeleri sadece üstten katı
@@ -88,6 +89,10 @@ export class GameScene extends Phaser.Scene {
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
+        // kontrol noktası bayrakları (çizim varsa)
+        if (hasArt(this, 'checkpoint')) {
+            for (const c of o.checkpoints) applyDisplay(this.add.image(c.x * TILE + 16, c.y * TILE + 16, 'checkpoint'), 'checkpoint', { w: 8, h: 32 }).setDepth(3);
+        }
         for (const c of o.enemies) this.spawnEnemy(c);
         for (const c of o.pickups) {
             const key = `${this.stageId}:${c.x},${c.y}`;
@@ -524,6 +529,7 @@ export class GameScene extends Phaser.Scene {
         p.animate(time);
         this.weapons.update();
         if (this.bg) this.bg.follow(this.cameras.main);
+        if (this.belts) this.belts.update(delta);
         if (!this.intro && !this.ending && !p.dead) GameState.playMs += delta;
         this.hud.updateScore();
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);

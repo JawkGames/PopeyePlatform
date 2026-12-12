@@ -4,7 +4,8 @@
 // =====================================================================
 import Phaser from 'phaser';
 import { PHYS } from '../config/game.js';
-import { applyDisplay, setBodyWorldSize, hitOf } from '../systems/Textures.js';
+import { applyDisplay, setBodyWorldSize, hitOf, hasArt } from '../systems/Textures.js';
+import { ART } from '../config/sprites.js';
 
 export class Projectile extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, key) {
@@ -60,7 +61,10 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
         }
         this.body.setVelocity(o.vx || 0, o.vy || 0);
         if (o.bounce) this.body.setBounce(o.bounce, o.bounce);
-        if (o.vx < 0) this.setFlipX(true);
+        // çizimi belli bir yöne bakan mermi (füze): her kare gidiş yönüne çevrilir
+        this.faceDeg = hasArt(this.scene, this.texKey) ? ART[this.texKey].face : undefined;
+        if (this.faceDeg !== undefined) this.aimToVelocity();
+        else if (o.vx < 0) this.setFlipX(true);
         this.setDepth(12);
         return this;
     }
@@ -84,7 +88,13 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
             }
         }
         if (this.spin) this.angle += this.spin * delta / 1000;
+        else if (this.faceDeg !== undefined) this.aimToVelocity();
         if (this.behavior) this.behavior(this, time, delta);
+    }
+
+    aimToVelocity() {
+        const v = this.body.velocity;
+        if (v.x || v.y) this.angle = Phaser.Math.RadToDeg(Math.atan2(v.y, v.x)) - this.faceDeg;
     }
 
     expire() {

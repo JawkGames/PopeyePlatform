@@ -4,6 +4,7 @@
 // =====================================================================
 import Phaser from 'phaser';
 import { TILE } from '../config/game.js';
+import { HAZARD_ART } from '../config/sprites.js';
 
 const BEAM = { on: 1300, off: 1300, warn: 300, damage: 6 };
 const PILLAR = { idle: 1700, warn: 550, active: 1000, height: 3, damage: 6 };
@@ -16,6 +17,22 @@ export class ElectricBeam {
         this.rects = this.cells.map((c) => new Phaser.Geom.Rectangle(c.x * TILE + 10, c.y * TILE, TILE - 20, TILE));
         this.gfx = scene.add.graphics().setDepth(7);
         this.on = false;
+        // çizim varsa: her sütun için tek şimşek görseli (yatay çizim 90° döndürülür)
+        this.imgs = [];
+        if (scene.textures.exists(HAZARD_ART.beam)) {
+            const cols = new Map();
+            for (const c of this.cells) {
+                const r = cols.get(c.x) || { min: c.y, max: c.y };
+                r.min = Math.min(r.min, c.y); r.max = Math.max(r.max, c.y);
+                cols.set(c.x, r);
+            }
+            for (const [x, r] of cols) {
+                const len = (r.max - r.min + 1) * TILE;
+                const img = scene.add.image(x * TILE + TILE / 2, r.min * TILE + len / 2, HAZARD_ART.beam)
+                    .setAngle(90).setDisplaySize(len + 6, TILE * 0.8).setDepth(7).setVisible(false);
+                this.imgs.push(img);
+            }
+        }
     }
 
     update(time) {
@@ -28,12 +45,18 @@ export class ElectricBeam {
         for (const c of this.cells) {
             const x = c.x * TILE, y = c.y * TILE;
             g.fillStyle(0x606070, 1).fillRect(x + 12, y, 8, 3); // uç noktalar
+            if (this.imgs.length) continue;
             if (this.on) {
                 g.fillStyle(0xfff35c, Math.floor(time / 50) % 2 ? 1 : 0.6).fillRect(x + 10, y, TILE - 20, TILE);
                 g.fillStyle(0xffffff, 1).fillRect(x + 14, y, 4, TILE);
             } else if (warn) {
                 g.fillStyle(0xfff35c, 0.35).fillRect(x + 14, y, 4, TILE);
             }
+        }
+        for (const img of this.imgs) {
+            img.setVisible(this.on || warn);
+            img.setAlpha(this.on ? (Math.floor(time / 50) % 2 ? 1 : 0.7) : 0.25);
+            img.setFlipY(Math.floor(time / 90) % 2 === 1);
         }
         if (this.on) {
             const pb = this.scene.player.body;
@@ -56,6 +79,18 @@ export class FirePillar {
         const x = cell.x * TILE, bottom = (cell.y + 1) * TILE;
         this.rect = new Phaser.Geom.Rectangle(x + 4, bottom - PILLAR.height * TILE, TILE - 8, PILLAR.height * TILE);
         this.gfx = scene.add.graphics().setDepth(7);
+        // çizim varsa alev görseli (alt kenar ağızda, boyu sütunla büyür)
+        this.img = scene.textures.exists(HAZARD_ART.pillar)
+            ? scene.add.image(x + TILE / 2, bottom, HAZARD_ART.pillar).setOrigin(0.5, 1).setDepth(7).setVisible(false)
+            : null;
+    }
+
+    /** Alev görselini h yüksekliğinde göster (0 = gizle). */
+    flame(h, alpha = 1) {
+        if (!this.img) return false;
+        this.img.setVisible(h > 0).setAlpha(alpha);
+        if (h > 0) this.img.setDisplaySize(this.rect.width + 12, h);
+        return true;
     }
 
     update(time) {
@@ -65,15 +100,18 @@ export class FirePillar {
         g.clear();
         const x = this.cell.x * TILE, bottom = (this.cell.y + 1) * TILE;
         g.fillStyle(0x502010, 1).fillRect(x + 6, bottom - 6, TILE - 12, 6); // ağız
-        if (t < PILLAR.idle) return;
+        if (t < PILLAR.idle) { this.flame(0); return; }
         if (t < PILLAR.idle + PILLAR.warn) {
-            g.fillStyle(0xff9020, Math.floor(time / 70) % 2 ? 0.9 : 0.4).fillRect(x + 8, bottom - 14, TILE - 16, 10);
+            const blink = Math.floor(time / 70) % 2 ? 0.9 : 0.4;
+            if (!this.flame(14, blink)) g.fillStyle(0xff9020, blink).fillRect(x + 8, bottom - 14, TILE - 16, 10);
             return;
         }
         const k = Math.min(1, (t - PILLAR.idle - PILLAR.warn) / 120);
         const h = this.rect.height * k;
-        g.fillStyle(0xff4a10, 1).fillRect(this.rect.x, bottom - h, this.rect.width, h);
-        g.fillStyle(0xffd040, 1).fillRect(this.rect.x + 6, bottom - h + 6, this.rect.width - 12, Math.max(0, h - 6));
+        if (!this.flame(h + 8)) {
+            g.fillStyle(0xff4a10, 1).fillRect(this.rect.x, bottom - h, this.rect.width, h);
+            g.fillStyle(0xffd040, 1).fillRect(this.rect.x + 6, bottom - h + 6, this.rect.width - 12, Math.max(0, h - 6));
+        }
         const pb = this.scene.player.body;
         const pr = new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height);
         const active = new Phaser.Geom.Rectangle(this.rect.x, bottom - h, this.rect.width, h);

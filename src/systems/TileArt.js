@@ -3,9 +3,9 @@
 //  Çarpışma eski 32'lik karo katmanında kalır (görünmez).
 //  Görünen karolar ayrı bir katmanda, 2 kat çözünürlükte (64 px) çizilir.
 // =====================================================================
-import { TILE, RS, GAME_WIDTH, GAME_HEIGHT } from '../config/game.js';
+import { TILE, RS, GAME_WIDTH, GAME_HEIGHT, CONVEYOR_SPEED } from '../config/game.js';
 import { T, SOLID_TILES } from '../levels/legend.js';
-import { TILE_SHEET, STAGE_ART } from '../config/sprites.js';
+import { TILE_SHEET, STAGE_ART, HAZARD_ART } from '../config/sprites.js';
 
 const P = TILE * RS; // görünen karonun doku pikseli
 
@@ -42,8 +42,9 @@ function buildTileset(scene, theme) {
     put(V.ICE, 'buz_top');
     put(V.LAVA, 'ates_hazard');
     put(V.ONEWAY, 'moving_pad', [6, 30, 116, 52]);
-    // taşıyıcı bantlar: çizim yok, kodla
-    for (const [slot, dir] of [[V.CONV_L, -1], [V.CONV_R, 1]]) {
+    // taşıyıcı bantlar: çizimi varsa addConveyors çizer (karo boş kalır), yoksa kodla
+    const beltArt = scene.textures.exists(HAZARD_ART.conveyor);
+    for (const [slot, dir] of beltArt ? [] : [[V.CONV_L, -1], [V.CONV_R, 1]]) {
         const x = slot * P;
         ctx.fillStyle = '#2a2a33'; ctx.fillRect(x, 0, P, P);
         ctx.fillStyle = '#5a5a6c'; ctx.fillRect(x, 0, P, P * 0.32);
@@ -87,6 +88,52 @@ export function buildTileArt(scene, lv, stageId) {
     const layer = map.createLayer(0, ts, 0, 0);
     layer.setScale(1 / RS).setDepth(2);
     return layer;
+}
+
+/**
+ * Taşıyıcı bant çizimi: her bant dizisi = sol uç + kayan orta + sağ uç.
+ * Çizim sağa bakar; sola taşıyan bant aynalanır. Orta kısım bant hızıyla kayar.
+ * Dönen nesnenin update(delta) her kare çağrılır. Çizim yoksa null.
+ */
+const BELT = { cap: [0, 48], mid: [60, 90], end: [207, 48] };   // görseldeki x, en (piksel)
+
+export function addConveyors(scene, lv) {
+    const key = HAZARD_ART.conveyor;
+    if (!scene.textures.exists(key)) return null;
+    const tex = scene.textures.get(key);
+    const H = tex.source[0].height;
+    if (!tex.has('belt_cap')) {
+        tex.add('belt_cap', 0, BELT.cap[0], 0, BELT.cap[1], H);
+        tex.add('belt_mid', 0, BELT.mid[0], 0, BELT.mid[1], H);
+        tex.add('belt_end', 0, BELT.end[0], 0, BELT.end[1], H);
+    }
+    const s = TILE / H, capW = BELT.cap[1] * s;
+    const belts = [];
+    lv.tiles.forEach((row, r) => {
+        for (let c = 0; c < row.length; c++) {
+            const t = row[c];
+            if (t !== T.CONV_L && t !== T.CONV_R) continue;
+            let e = c;
+            while (e + 1 < row.length && row[e + 1] === t) e++;
+            const dir = t === T.CONV_R ? 1 : -1;
+            const x0 = c * TILE, w = (e - c + 1) * TILE, y = r * TILE;
+            const flip = dir < 0;
+            scene.add.image(x0, y, key, flip ? 'belt_end' : 'belt_cap').setOrigin(0).setScale(s).setFlipX(flip).setDepth(2);
+            scene.add.image(x0 + w, y, key, flip ? 'belt_cap' : 'belt_end').setOrigin(1, 0).setScale(s).setFlipX(flip).setDepth(2);
+            const midW = w - capW * 2;
+            if (midW > 0) {
+                const mid = scene.add.tileSprite(x0 + capW, y, midW / s, H, key, 'belt_mid').setOrigin(0).setScale(s).setFlipX(flip).setDepth(2);
+                belts.push({ mid, dir });
+            }
+            c = e;
+        }
+    });
+    return {
+        update(delta) {
+            const d = CONVEYOR_SPEED * delta / 1000 / s;
+            for (const b of belts) b.mid.tilePositionX -= d;   // aynalı bantta da görünen yön = bant yönü
+        }
+    };
 }
 
 /** Kaydırmalı arka plan (kameraya sabit, yavaş kayar). */

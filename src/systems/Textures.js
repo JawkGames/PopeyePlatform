@@ -4,7 +4,7 @@
 // =====================================================================
 import { ASSETS, TILESET } from '../config/assets.js';
 import { ATLAS } from '../config/atlas.gen.js';
-import { ART, TILE_SHEET, IMAGES } from '../config/sprites.js';
+import { ART, TILE_SHEET, IMAGES, EXTRA } from '../config/sprites.js';
 import { TILE } from '../config/game.js';
 import { T } from '../levels/legend.js';
 
@@ -165,6 +165,15 @@ export function buildArtFrames(scene) {
             const i = f[0];
             tex.add(name, 0, (i % cols) * a.fw, Math.floor(i / cols) * a.fh, a.fw, a.fh);
         }
+    }
+    // tek parça ek görseller: tüm görsel tek kare ('img'), ayak = alt kenar
+    for (const name of EXTRA) {
+        const key = 'x_' + name;
+        if (!scene.textures.exists(key)) continue;
+        const tex = scene.textures.get(key);
+        const w = tex.source[0].width, h = tex.source[0].height;
+        tex.add('img', 0, 0, 0, w, h);
+        ATLAS[key] = { fw: w, fh: h, foot: h, frames: { img: [0, 0, 0, w, h] } };
     }
     // karo sayfası
     if (scene.textures.exists('tl')) {

@@ -2,10 +2,11 @@
 
 Mobil öncelikli 2D aksiyon platform oyunu. **Phaser 4** (yerel kopya `lib/phaser.esm.min.js`, derleme yok).
 
-## Birleşik sürüm (v0.02)
+## Birleşik sürüm (v0.03)
 - Oynanış ve kod: Claude'un Phaser 4 sürümü (`src/`).
 - Görseller ve animasyonlar: Gemini sürümünün çizimleri (`assets/`), oyuna hazır kesilmiş hâli `assets/game/`.
 - Gemini'den eklenenler: müzik (chiptune), puan, yeni düşmanlar (makas kuş, penguen, ezici, kıvılcım), gizli 8. güç **Işın Köprüsü**, boss tanıtım şeridi, kapak / zafer görselleri, bölüm portreleri, silah ikonları, dokunmatik tuş çizimleri.
+- Ek görseller (`assets/extra`, v0.03): testere, düşman mermisi, füze, kıvılcım, kontrol noktası bayrağı, taşıyıcı bant (kayar), elektrik ışını, ateş sütunu bağlı. Halat kapısı, buz duvarı, ritim bloğu ve demir koruyucu çizimleri `sprites.js`te tanımlı, oyunda bu nesneler henüz yok.
 - Eski Gemini sürümü olduğu gibi duruyor: `gemini.html` (kodu `js/`, `css/`).
 
 ## Çalıştırma

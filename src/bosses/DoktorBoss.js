@@ -19,7 +19,7 @@ export class DoktorMachine extends Boss {
                 const want = Math.atan2(p.y - s.y, p.x - s.x);
                 const a = Phaser.Math.Angle.RotateTo(cur, want, 0.035);
                 s.body.setVelocity(Math.cos(a) * 190, Math.sin(a) * 190);
-                s.setRotation(a).setFlipX(false);
+                if (s.faceDeg !== undefined) s.aimToVelocity(); else s.setRotation(a).setFlipX(false);
             }
         });
     }
@@ -83,7 +83,8 @@ export class DoktorCapsule extends Boss {
         for (let i = 0; i < 3; i++) {
             this.face();
             const v = this.aim(260);
-            this.shoot('enemy_bullet', v.vx, v.vy, { damage: 4, x: this.x, y: this.y }).setScale(1.4);
+            const big = this.shoot('enemy_bullet', v.vx, v.vy, { damage: 4, x: this.x, y: this.y });
+            big.setScale(big.scaleX * 1.4, big.scaleY * 1.4);
             yield 260;
         }
         // oyuncuya doğru süzül

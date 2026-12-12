@@ -17,7 +17,10 @@ export class ElektrikBoss extends Boss {
         const floorY = this.arena.floorY - 8;
         this.shoot('spark', this.facing * 230, 0, {
             damage: 4, y: floorY, life: 3000, body: [10, 10],
-            behavior: (s, time) => { s.setScale(1.5 + Math.sin(time / 30) * 0.6); }
+            behavior: (s, time) => {
+                s.data2.k ??= Math.abs(s.scaleX);   // çizimin taban ölçeği
+                s.setScale(s.data2.k * (1.5 + Math.sin(time / 30) * 0.6));
+            }
         });
     }
 
