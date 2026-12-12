@@ -57,7 +57,7 @@ export const ART = {
     explosion:     { tex: 'fx', frame: 'fx_boom1', w: 64, anchor: 'center' },
 
     platform:      { tex: 'tl', frame: 'moving_pad', w: 100, h: 30, anchor: 'top' },
-    bridge:        { tex: 'tl', frame: 'moving_pad', w: 100, h: 24, anchor: 'top' },
+    bridge:        { tex: 'beam_bridge', frame: 'main', w: 100, h: 30, anchor: 'top' },
     door:          { tex: 'tl', frame: 'boss_door_closed', w: 34, h: 34, anchor: 'center' },
     breakable:     { tex: 'fx', frame: 'prop_blast_wall', w: 33, anchor: 'center' },
     ice_wall:      { tex: 'fx', frame: 'prop_ice_barrier', w: 33, anchor: 'center' },
@@ -69,7 +69,7 @@ export const ART = {
     pickup_en_s:   { tex: 'fx', frame: 'item_energy_s', h: 15, anchor: 'center' },
     pickup_en_l:   { tex: 'fx', frame: 'item_energy_l', h: 23, anchor: 'center' },
     pickup_1up:    { tex: 'fx', frame: 'item_1up', w: 24, anchor: 'center' },
-    pickup_kopru:  { tex: 'fx', frame: 'proj_magnet_beam', w: 22, anchor: 'center' }
+    pickup_kopru:  { tex: 'beam_pickup', frame: 'main', h: 24, anchor: 'center' }
 };
 
 /** Patlama animasyonu kareleri */
