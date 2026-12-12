@@ -1,157 +1,83 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <title>Popeye: Kabasakal İstilası</title>
-  <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
-  <link rel="stylesheet" href="./css/style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#000000" />
+    <title>Popeye: Kabasakal İstilası</title>
+    <link rel="icon" href="assets/ui/ico_classic.webp" />
+    <style>
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: #000; overflow: hidden;
+            touch-action: none; -webkit-user-select: none; user-select: none;
+            -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+            font-family: "Trebuchet MS", Verdana, sans-serif;
+        }
+        #game { width: 100%; height: 100%; }
+
+        /* ---------- yükleme: kapak gri başlar, soldan sağa renklenir ---------- */
+        #loading { position: fixed; inset: 0; z-index: 30; background: #000; --p: 0%; transition: opacity .4s; }
+        #loading.done { opacity: 0; pointer-events: none; }
+        #loading img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        #loading .gray { filter: grayscale(1) brightness(.75); }
+        #loading .color { clip-path: inset(0 calc(100% - var(--p)) 0 0); transition: clip-path .15s linear; }
+        #loadText { position: absolute; left: 0; right: 0; bottom: 5%; text-align: center; color: #fff;
+            font-weight: bold; font-size: clamp(12px, 2.2vw, 20px); letter-spacing: 2px; text-shadow: 0 2px 4px #000; }
+
+        /* ---------- sağ üst düğmeler ---------- */
+        #topbar { position: fixed; z-index: 20; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+            display: flex; gap: 8px; }
+        .tb { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255,255,255,.75);
+            background: rgba(0,0,0,.45) center/60% no-repeat; color: #fff; font: bold 13px "Trebuchet MS", sans-serif;
+            padding: 0; cursor: pointer; }
+        .tb:active { transform: scale(.9); }
+        .tb.hide { display: none; }
+        #btnFs { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E"); }
+        .snd_all { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath fill='none' d='M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13'/%3E%3C/svg%3E"); }
+        .snd_nomusic { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath fill='none' d='M9 18V5l10-2v13'/%3E%3Ccircle cx='6.5' cy='18' r='2.5'/%3E%3Ccircle cx='16.5' cy='16' r='2.5'/%3E%3Cpath stroke='%23ff4a4a' stroke-width='2.6' d='M3 3l18 18'/%3E%3C/svg%3E"); }
+        .snd_off { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 9h4l5-4v14l-5-4H3z'/%3E%3Cpath stroke='%23ff4a4a' stroke-width='2.6' d='M16 9l5 6M21 9l-5 6'/%3E%3C/svg%3E"); }
+
+        /* ---------- dil seçimi açılır listesi ---------- */
+        #langPop { position: fixed; z-index: 21; top: calc(max(8px, env(safe-area-inset-top)) + 48px); right: max(8px, env(safe-area-inset-right));
+            display: none; flex-direction: column; min-width: 150px; background: rgba(10,14,28,.95);
+            border: 2px solid #ffd23a; border-radius: 10px; overflow: hidden; }
+        #langPop.open { display: flex; }
+        #langPop button { background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.12); color: #fff;
+            font: bold 15px "Trebuchet MS", sans-serif; text-align: left; padding: 11px 16px; cursor: pointer; }
+        #langPop button.on { color: #ffd23a; }
+        #langPop button.on::after { content: " ✓"; }
+
+        /* ---------- dikey uyarısı ---------- */
+        #rotate { display: none; position: fixed; inset: 0; z-index: 40; background: #000; color: #fff;
+            flex-direction: column; gap: 14px; align-items: center; justify-content: center; text-align: center; padding: 24px;
+            font: bold 20px "Trebuchet MS", sans-serif; }
+        #rotate.show { display: flex; }
+        #rotate .ph { width: 44px; height: 72px; border: 4px solid #fff; border-radius: 8px; animation: rt 1.6s infinite; }
+        @keyframes rt { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+    </style>
+    <script type="importmap">{ "imports": { "phaser": "./lib/phaser.esm.min.js" } }</script>
 </head>
 <body>
-  <div id="stageFrame">
-    <canvas id="game" width="960" height="540"></canvas>
+    <div id="game"></div>
 
-    <!-- Loading Screen: Grayscale -> Color Cover Wipe -->
-    <div id="loading" class="screen">
-      <div class="cover-wrap">
-        <img id="coverGray" class="cover-img gray" src="./assets/ui/cover.webp" alt="">
-        <div id="coverReveal" class="cover-reveal">
-          <img id="coverColor" class="cover-img" src="./assets/ui/cover.webp" alt="">
-        </div>
-      </div>
-      <div class="load-box">
-        <div class="load-bar"><div id="loadFill"></div></div>
-        <div id="loadText">Yükleniyor…</div>
-      </div>
+    <div id="topbar">
+        <button id="btnLang" class="tb">TR</button>
+        <button id="btnSnd" class="tb snd_all" aria-label="ses"></button>
+        <button id="btnFs" class="tb" aria-label="tam ekran"></button>
+    </div>
+    <div id="langPop"></div>
+
+    <div id="loading">
+        <img class="gray" src="assets/ui/cover.webp" alt="" />
+        <img class="color" src="assets/ui/cover.webp" alt="" />
+        <div id="loadText"></div>
     </div>
 
-    <!-- Main Menu -->
-    <div id="menu" class="screen hidden">
-      <img class="cover-img menu-bg" src="./assets/ui/cover.webp" alt="">
-      <div class="menu-scrim"></div>
-      <div class="menu-topbar">
-        <button class="pill-btn" id="btnLang">TR</button>
-        <button class="pill-btn" id="btnSoundMenu">SES</button>
-        <button class="pill-btn" id="btnTouchMenu">DOKUNMATİK</button>
-        <button class="pill-btn" id="btnFsMenu">TAM EKRAN</button>
-      </div>
-      <div class="menu-content">
-        <div class="logo-card">
-          <div class="logo-sub" id="logoSub">2.5D KLASİK AKSİYON PLATFORM</div>
-          <h1 id="logoTitle">POPEYE:<br><span>KABASAKAL İSTİLASI</span></h1>
-        </div>
-        <div class="menu-actions">
-          <button class="arcade-btn primary hidden" id="btnContinue">DEVAM ET</button>
-          <button class="arcade-btn gold" id="btnPlay">YENİ OYUN</button>
-          <button class="arcade-btn" id="btnHowto">NASIL OYNANIR</button>
-        </div>
-        <div class="menu-credits" id="menuCredits">JawkGames • 2.5D Klasik Aksiyon Motoru</div>
-      </div>
-    </div>
+    <div id="rotate"><div class="ph"></div><div></div></div>
 
-    <!-- 3x3 Mega Stage Select -->
-    <div id="select" class="screen hidden">
-      <div class="select-header">
-        <button class="pill-btn" id="btnSelectBack">◀ MENÜ</button>
-        <div class="select-titles">
-          <h2 id="selectTitle">KABASAKAL ÜSLERİNİ SEÇ</h2>
-          <p id="selectHint"></p>
-        </div>
-        <div class="select-progress" id="selectProgress">0 / 6</div>
-      </div>
-      <div class="select-grid" id="selectGrid"></div>
-    </div>
-
-    <!-- Boss Intro Splash -->
-    <div id="bossIntro" class="screen hidden">
-      <div class="speedlines"></div>
-      <canvas id="bossIntroCanvas" width="960" height="540"></canvas>
-      <div class="intro-banner">
-        <div id="introStageName"></div>
-        <h2 id="introBossName"></h2>
-        <div id="introBossSub"></div>
-      </div>
-    </div>
-
-    <!-- In-Game HUD -->
-    <div id="hud" class="hidden">
-      <div class="hud-center">
-        <span class="hud-stage" id="hudStage"></span>
-        <span class="hud-stat"><em id="hudScoreLabel">PUAN</em> <strong id="hudScore">000000</strong></span>
-        <span class="hud-stat"><em id="hudLivesLabel">CAN</em> <strong id="hudLives">3</strong></span>
-      </div>
-      <div class="hud-actions">
-        <button class="hud-ico" id="btnHudWeapon" title="Silah / Kostüm (Tab)">⚙</button>
-        <button class="hud-ico" id="btnHudSound" title="Ses">🔊</button>
-        <button class="hud-ico" id="btnHudPause" title="Duraklat (Esc)">⏸</button>
-      </div>
-    </div>
-
-    <!-- Responsive Touch Controls -->
-    <div id="touch" class="hidden">
-      <div id="touchDpad" class="touch-dpad">
-        <img src="./assets/ui/ui_dpad.webp" alt="" draggable="false">
-      </div>
-      <div class="touch-right">
-        <button id="touchWeapon" class="touch-btn small"><img src="./assets/ui/ui_btn_weapon.webp" alt="" draggable="false"></button>
-        <button id="touchJump" class="touch-btn"><img src="./assets/ui/ui_btn_jump.webp" alt="" draggable="false"></button>
-        <button id="touchFire" class="touch-btn"><img src="./assets/ui/ui_btn_fire.webp" alt="" draggable="false"></button>
-      </div>
-    </div>
-
-    <!-- Weapon / Popeye Costume Switch Modal -->
-    <div id="weaponModal" class="overlay hidden">
-      <div class="panel weapon-panel">
-        <div class="panel-head">
-          <h3 id="weaponMenuTitle">POPEYE KOSTÜM VE GÜÇ SEÇİMİ</h3>
-          <button class="pill-btn" id="btnCloseWeapon">✕</button>
-        </div>
-        <p class="panel-sub" id="weaponMenuHint"></p>
-        <div id="weaponGrid" class="weapon-grid"></div>
-      </div>
-    </div>
-
-    <!-- Weapon Get Celebration Screen -->
-    <div id="weaponGet" class="screen hidden">
-      <div class="speedlines"></div>
-      <div class="wget-card">
-        <h2 id="wgetTitle"></h2>
-        <p id="wgetSub"></p>
-        <canvas id="wgetCanvas" width="420" height="220"></canvas>
-        <div class="wget-info">
-          <img id="wgetIcon" src="" alt="">
-          <div>
-            <div class="wget-name" id="wgetName"></div>
-            <div class="wget-desc" id="wgetDesc"></div>
-          </div>
-        </div>
-        <button class="arcade-btn gold" id="btnWgetNext">DEVAM ET</button>
-      </div>
-    </div>
-
-    <!-- Grand Victory Ending Screen (Game Ends Cleanly!) -->
-    <div id="victory" class="screen hidden">
-      <img class="cover-img" src="./assets/backgrounds/bg_victory.webp" alt="">
-      <div class="victory-scrim"></div>
-      <div class="victory-wrap">
-        <h1 id="victoryTitle"></h1>
-        <canvas id="victoryCanvas" width="760" height="230"></canvas>
-        <p id="victoryStory" class="victory-story"></p>
-        <div class="victory-stats" id="victoryStats"></div>
-        <button class="arcade-btn gold" id="btnVictoryHome"></button>
-      </div>
-    </div>
-
-    <!-- Generic Modal (Pause / Game Over / How To Play) -->
-    <div id="modal" class="overlay hidden">
-      <div class="panel" id="modalBody"></div>
-    </div>
-
-    <!-- Toast Notifications -->
-    <div id="toasts"></div>
-  </div>
-
-  <script type="module" src="./js/main.js"></script>
+    <script type="module" src="./src/main.js"></script>
 </body>
 </html>

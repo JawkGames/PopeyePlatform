@@ -1,5 +1,35 @@
 # Popeye: Kabasakal İstilası
 
+Mobil öncelikli 2D aksiyon platform oyunu. **Phaser 4** (yerel kopya `lib/phaser.esm.min.js`, derleme yok).
+
+## Birleşik sürüm (v0.02)
+- Oynanış ve kod: Claude'un Phaser 4 sürümü (`src/`).
+- Görseller ve animasyonlar: Gemini sürümünün çizimleri (`assets/`), oyuna hazır kesilmiş hâli `assets/game/`.
+- Gemini'den eklenenler: müzik (chiptune), puan, yeni düşmanlar (makas kuş, penguen, ezici, kıvılcım), gizli 8. güç **Işın Köprüsü**, boss tanıtım şeridi, kapak / zafer görselleri, bölüm portreleri, silah ikonları, dokunmatik tuş çizimleri.
+- Eski Gemini sürümü olduğu gibi duruyor: `gemini.html` (kodu `js/`, `css/`).
+
+## Çalıştırma
+`index.html` dosyasını bir web sunucusundan aç (GitHub Pages veya raw.githack yeterli).
+
+## Görselleri yeniden kesmek
+Gemini sayfaları değişirse:
+```bash
+python3 tools/bake_sprites.py
+```
+Çıktı: `assets/game/*.webp` + `src/config/atlas.gen.js`. Hangi nesnenin hangi kareyle çizildiği `src/config/sprites.js` içinde.
+
+## Kontrol
+```bash
+node tools/check-levels.mjs
+```
+
+## Bölüm haritası karakterleri
+`src/levels/legend.js` (yeni: `k` makas kuş, `g` penguen, `q` ezici, `y` kıvılcım, `K` Işın Köprüsü).
+
+---
+
+## Eski Gemini sürümü notları
+
 Modern **2.5D** çizimli, **Mega Man (1987)** oynanış ve bölüm mimarisinden ilham alan saf tarayıcı tabanlı (sıfır harici bağımlılıklı) aksiyon platform oyunu. **JawkGames** tarafından geliştirilmiştir.
 
 ## Özellikler
