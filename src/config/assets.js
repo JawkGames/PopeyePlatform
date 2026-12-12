@@ -36,11 +36,11 @@ export const ASSETS = {
     enemy_penguin: { url: null, shape: 'rect', w: 22, h: 26, color: 0x203050, face: true },
     enemy_crusher: { url: null, shape: 'rect', w: 34, h: 38, color: 0x8a4a2a, face: true },
     enemy_spark:   { url: null, shape: 'circle', w: 24, h: 20, color: 0xfff35c },
-    saw:           { url: null, shape: 'circle', w: 30, h: 30, color: 0xd0d0d8 },
+    saw:           { url: 'assets/extra/saw.webp', shape: 'circle', w: 30, h: 30, color: 0xd0d0d8 },
 
     // --- Mermiler / efektler ------------------------------------------
     bullet:        { url: null, shape: 'circle', w: 9,  h: 9,  color: 0xffffaa },
-    enemy_bullet:  { url: null, shape: 'circle', w: 9,  h: 9,  color: 0xff6060 },
+    enemy_bullet:  { url: 'assets/extra/enemy_bullet.webp', shape: 'circle', w: 9,  h: 9,  color: 0xff6060 },
     cutter:        { url: null, shape: 'tri',    w: 20, h: 20, color: 0xe8eef8 },
     rock:          { url: null, shape: 'rect',   w: 32, h: 32, color: 0x9a6b3c },
     rock_frag:     { url: null, shape: 'rect',   w: 12, h: 12, color: 0x9a6b3c },
@@ -50,14 +50,14 @@ export const ASSETS = {
     flame:         { url: null, shape: 'tri',    w: 22, h: 30, color: 0xff4a10 },
     bomb:          { url: null, shape: 'circle', w: 16, h: 16, color: 0x222228 },
     explosion:     { url: null, shape: 'circle', w: 64, h: 64, color: 0xffd040 },
-    spark:         { url: null, shape: 'circle', w: 8,  h: 8,  color: 0xffffff },
-    missile:       { url: null, shape: 'diamond', w: 20, h: 12, color: 0xff3060 },
+    spark:         { url: 'assets/extra/spark.webp', shape: 'circle', w: 8,  h: 8,  color: 0xffffff },
+    missile:       { url: 'assets/extra/missile.webp', shape: 'diamond', w: 20, h: 12, color: 0xff3060 },
 
     // --- Nesneler -----------------------------------------------------
     platform:      { url: null, shape: 'rect', w: 96, h: 16, color: 0xc49a3c },
     door:          { url: null, shape: 'rect', w: 32, h: 32, color: 0x5560a0 },
     breakable:     { url: null, shape: 'rect', w: 32, h: 32, color: 0xa07850 },
-    checkpoint:    { url: null, shape: 'rect', w: 8,  h: 32, color: 0x40ff90 },
+    checkpoint:    { url: 'assets/extra/checkpoint.webp', shape: 'rect', w: 8,  h: 32, color: 0x40ff90 },
     bridge:        { url: null, shape: 'rect', w: 96, h: 12, color: 0x6ad0ff },
 
     // --- Toplanabilirler ----------------------------------------------
