@@ -2,11 +2,17 @@
 
 Mobil öncelikli 2D aksiyon platform oyunu. **Phaser 4** (yerel kopya `lib/phaser.esm.min.js`, derleme yok).
 
-## Birleşik sürüm (v0.03)
+## Birleşik sürüm (v0.04)
 - Oynanış ve kod: Claude'un Phaser 4 sürümü (`src/`).
 - Görseller ve animasyonlar: Gemini sürümünün çizimleri (`assets/`), oyuna hazır kesilmiş hâli `assets/game/`.
 - Gemini'den eklenenler: müzik (chiptune), puan, yeni düşmanlar (makas kuş, penguen, ezici, kıvılcım), gizli 8. güç **Işın Köprüsü**, boss tanıtım şeridi, kapak / zafer görselleri, bölüm portreleri, silah ikonları, dokunmatik tuş çizimleri.
-- Ek görseller (`assets/extra`, v0.03): testere, düşman mermisi, füze, kıvılcım, kontrol noktası bayrağı, taşıyıcı bant (kayar), elektrik ışını, ateş sütunu bağlı. Halat kapısı, buz duvarı, ritim bloğu ve demir koruyucu çizimleri `sprites.js`te tanımlı, oyunda bu nesneler henüz yok.
+- Ek görseller (`assets/extra`, v0.03): testere, düşman mermisi, füze, kıvılcım, kontrol noktası bayrağı, taşıyıcı bant (kayar), elektrik ışını, ateş sütunu bağlı. 
+- Yeni nesneler (v0.04, `levels/legend.js`):
+  - `I` buz duvarı: ATEŞ eritir, BOMBA kırar (eriyen / kırık hâl görseli). Buz bölümünde gizli oda, kalede zorunlu.
+  - `L` halat kapısı: sadece KESİCİ keser (kesik hâl görseli). Bomba bölümünde gizli oda, kalede zorunlu.
+  - `O` ritim bloğu: gruplar sırayla yanar, sönükken geçilir (sönük hâl görseli). Elektrik bölümünde.
+  - `G` Demir Koruyucu ara bossu: kalenin ortasında; yaklaşınca ekran kilitlenir, yenince açılır (hasar / ağır hasar / yenilgi görselleri).
+  - Blok türleri tek tabloda: `src/config/blocks.js` (yeni kırılabilir blok = bir satır).
 - Eski Gemini sürümü olduğu gibi duruyor: `gemini.html` (kodu `js/`, `css/`).
 
 ## Çalıştırma

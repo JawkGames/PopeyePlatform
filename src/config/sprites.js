@@ -71,6 +71,15 @@ export const ART = {
     ice_wall:      { tex: 'x_ice_wall', frame: 'img', w: 33, anchor: 'center' },
     cable_gate:    { tex: 'x_cable_gate', frame: 'img', w: 33, anchor: 'center' },
     rhythm:        { tex: 'x_rhythm_block', frame: 'img', w: 34, anchor: 'center' },
+    rhythm_off:    { tex: 'x_rhythm_block_off', frame: 'img', w: 37, anchor: 'center' },
+    // kırılma hâlleri: ayak noktası bloğun altında (geniş su birikintisi / kopuk halat)
+    ice_wall_melt:    { tex: 'x_ice_wall_melt', frame: 'img', w: 55 },
+    ice_wall_shatter: { tex: 'x_ice_wall_shatter', frame: 'img', w: 59 },
+    cable_gate_cut:   { tex: 'x_cable_gate_cut', frame: 'img', w: 44 },
+    // demir koruyucu (ara boss) hâlleri — aynı ölçek (96/228)
+    guardian_hurt:     { tex: 'x_guardian_hurt', frame: 'img', h: 121 },
+    guardian_damaged:  { tex: 'x_guardian_damaged', frame: 'img', h: 129 },
+    guardian_defeated: { tex: 'x_guardian_defeated', frame: 'img', h: 94 },
 
     pickup_hp_s:   { tex: 'fx', frame: 'item_spinach_s', h: 15, anchor: 'center' },
     pickup_hp_l:   { tex: 'fx', frame: 'item_spinach_l', h: 23, anchor: 'center' },
@@ -86,7 +95,9 @@ export const ART = {
  */
 export const EXTRA = [
     'saw', 'enemy_bullet', 'missile', 'spark', 'checkpoint', 'conveyor', 'electric_beam',
-    'fire_pillar', 'cable_gate', 'ice_wall', 'rhythm_block', 'boss_guardian_iron'
+    'fire_pillar', 'cable_gate', 'ice_wall', 'rhythm_block', 'boss_guardian_iron',
+    'cable_gate_cut', 'ice_wall_melt', 'ice_wall_shatter', 'rhythm_block_off',
+    'guardian_hurt', 'guardian_damaged', 'guardian_defeated'
 ];
 
 /** Hazır yapılar için doku adları */

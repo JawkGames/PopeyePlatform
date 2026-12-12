@@ -1,10 +1,13 @@
 // =====================================================================
-//  TEHLİKELER — elektrik ışını (Z) ve ateş sütunu (F).
+//  TEHLİKELER — elektrik ışını (Z), ateş sütunu (F), ritim blokları (O).
 //  Bunlar fizik gövdesi kullanmaz; her kare oyuncuyla dikdörtgen kesişimi kontrol edilir.
 // =====================================================================
 import Phaser from 'phaser';
 import { TILE } from '../config/game.js';
 import { HAZARD_ART } from '../config/sprites.js';
+import { RHYTHM } from '../config/blocks.js';
+import { applyDisplay, hasArt } from '../systems/Textures.js';
+import { Sfx } from '../systems/Sfx.js';
 
 const BEAM = { on: 1300, off: 1300, warn: 300, damage: 6 };
 const PILLAR = { idle: 1700, warn: 550, active: 1000, height: 3, damage: 6 };
@@ -116,5 +119,64 @@ export class FirePillar {
         const pr = new Phaser.Geom.Rectangle(pb.x, pb.y, pb.width, pb.height);
         const active = new Phaser.Geom.Rectangle(this.rect.x, bottom - h, this.rect.width, h);
         if (Phaser.Geom.Intersects.RectangleToRectangle(active, pr)) this.scene.player.hurt(PILLAR.damage, active.centerX);
+    }
+}
+
+/**
+ * Ritim blokları (O): gruplar sırayla yanar. Yanık blok katıdır, sönük blok geçilir.
+ * Sonraki grup adımın sonuna doğru önce yanıp söner (uyarı), sonra erken yanar
+ * ki zıplayan oyuncu boşluğa düşmesin. Fizik: scene.rhythm (statik grup).
+ */
+export class RhythmBlocks {
+    constructor(scene, groups) {
+        this.scene = scene;
+        this.phases = Math.min(RHYTHM.phases, groups.length) || 1;
+        this.art = hasArt(scene, 'rhythm');
+        this.groups = groups.map((g) => {
+            const blocks = [];
+            for (let x = g.x; x <= g.x2; x++) {
+                const b = scene.rhythm.create(x * TILE + 16, g.y * TILE + 16, 'breakable');
+                b.setDisplaySize(TILE, TILE).refreshBody().setDepth(5);
+                if (this.art) {
+                    b.setVisible(false);
+                    b.art = applyDisplay(scene.add.image(b.x, b.y, 'rhythm'), 'rhythm').setDepth(5);
+                } else b.setTint(0x40e0ff);
+                blocks.push(b);
+            }
+            return { phase: g.order % this.phases, blocks, on: null };
+        });
+    }
+
+    /** Grubu yanık/sönük çiz ve katılığını ayarla. */
+    show(g, on, warn, time) {
+        const blink = warn && Math.floor(time / 80) % 2 === 0;
+        const state = on ? 'on' : blink ? 'blink' : 'off';
+        if (g.state === state) return;
+        g.state = state;
+        for (const b of g.blocks) {
+            b.body.enable = on;
+            if (b.art) {
+                applyDisplay(b.art, on || blink ? 'rhythm' : 'rhythm_off');
+                b.art.setAlpha(on ? 1 : blink ? 0.8 : 0.5);
+            } else b.setAlpha(on ? 1 : blink ? 0.6 : 0.25);
+        }
+    }
+
+    update(time) {
+        const pos = time / RHYTHM.step;
+        const step = Math.floor(pos);
+        const frac = pos - step;
+        const cur = step % this.phases;
+        const next = (step + 1) % this.phases;
+        const view = this.scene.cameras.main.worldView;
+        for (const g of this.groups) {
+            const isNext = g.phase === next && g.phase !== cur;
+            const on = g.phase === cur || (isNext && frac > RHYTHM.early);
+            const warn = !on && isNext && frac > RHYTHM.warn;
+            const b0 = g.blocks[0];
+            if (on && g.on === false && view.contains(b0.x, b0.y)) Sfx.play('move');
+            g.on = on;
+            this.show(g, on, warn, time);
+        }
     }
 }

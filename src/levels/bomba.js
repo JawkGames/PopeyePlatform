@@ -1,5 +1,6 @@
 // BOMBA BLUTO BÖLÜMÜ — kırılabilir bloklar (B), bombacılar.
 // B blokların içinde gizli ödüller var: BOMBA silahını alınca geri gel!
+// o3'te merdiven altında halat kapılı oda: KESİCİ ile kes.
 export default {
     id: 'bomba',
     boss: 'bomba',
@@ -28,8 +29,8 @@ export default {
             "....................", "....................", "....................", "....................", "....................", "....................",
             "..............t.....",
             "............######..",
-            "........####........",
-            "....####............",
+            "........####.....L..",
+            "....########.E.h.L..",
             "####################",
             "####################"
         ],

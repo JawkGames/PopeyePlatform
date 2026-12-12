@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { spawnShot } from '../entities/Projectile.js';
 import { Sfx } from './Sfx.js';
+import { breaksBlock } from '../config/blocks.js';
 
 export class Attacks {
     constructor(scene) { this.scene = scene; }
@@ -63,7 +64,7 @@ export class Attacks {
         }
         if (opts.breakBlocks) {
             for (const b of s.blocks.getChildren().slice()) {
-                if ((b.kind === 'breakable' || b.kind === 'rock') && inRange(b)) s.breakBlock(b);
+                if (breaksBlock(b.kind, 'bomba') && inRange(b)) s.breakBlock(b, 'bomba');
             }
         }
     }

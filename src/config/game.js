@@ -7,7 +7,7 @@
 export const GAME_TITLE = 'POPEYE';
 
 /** Ekranda görünen sürüm (her değişiklikte artır). */
-export const VERSION = 'v0.03';
+export const VERSION = 'v0.04';
 
 /**
  * Çizim ölçeği: oyun mantığı 640x360'ta çalışır, ekran 2 kat çözünürlükte (1280x720) çizilir.

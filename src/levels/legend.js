@@ -19,12 +19,17 @@
 //   C  kontrol noktası (ölünce buradan başlarsın)
 //   D  boss kapısı (üst üste D'ler tek kapı olur)
 //   P  oyuncu başlangıcı          X  boss
+//   I  buz duvarı (ATEŞ eritir, BOMBA kırar)
+//   L  halat kapısı (sadece KESİCİ keser)
+//   O  ritim bloğu (sırayla yanıp söner; yanıkken üstünde durulur.
+//      Yan yana O'lar bir grup; gruplar soldan sağa sırayla yanar)
 //
 //  DÜŞMANLAR
 //   w  yürüyen     f  uçan      t  taret     j  zıplayan
 //   b  bombacı     s  testere (yok edilemez, ±3 karo gider)
 //   k  makas kuş (havada takip eder)   g  penguen (aynı hizada kayarak saldırır)
 //   q  ezici (sıçrar, inince yer sarsılır)   y  kıvılcım (yerde devriye, atılır)
+//   G  DEMİR KORUYUCU (ara boss: yaklaşınca ekran kilitlenir, yenince açılır)
 //
 //  TOPLANABİLİR
 //   h  küçük can   +  büyük can   e  küçük enerji   E  büyük enerji   1  ekstra can
@@ -59,6 +64,9 @@ export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
 export const ENEMY_CHARS = {
     w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', b: 'bomber', s: 'saw',
-    k: 'bird', g: 'penguin', q: 'crusher', y: 'spark'
+    k: 'bird', g: 'penguin', q: 'crusher', y: 'spark', G: 'guardian'
 };
+
+/** Kırılabilir blok harfleri → blok türü (config: GameScene BLOCK_KINDS). */
+export const BLOCK_CHARS = { B: 'breakable', R: 'rock', I: 'ice', L: 'cable' };
 export const PICKUP_CHARS = { h: 'hp_s', '+': 'hp_l', e: 'en_s', E: 'en_l', '1': '1up', K: 'kopru' };

@@ -22,7 +22,9 @@ import { Player } from '../entities/Player.js';
 import { ENEMY_TYPES } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
 import { MovingPlatform } from '../entities/MovingPlatform.js';
-import { ElectricBeam, FirePillar } from '../entities/Hazards.js';
+import { ElectricBeam, FirePillar, RhythmBlocks } from '../entities/Hazards.js';
+import '../entities/Guardian.js'; // ENEMY_TYPES.guardian (ara boss) kaydı
+import { BLOCK_KINDS, breaksBlock } from '../config/blocks.js';
 import { PlayerWeapons } from '../weapons/PlayerWeapons.js';
 import { BOSS_CLASSES } from '../bosses/index.js';
 import { Hud } from '../ui/Hud.js';
@@ -79,13 +81,14 @@ export class GameScene extends Phaser.Scene {
         this.pickups = this.physics.add.group({ runChildUpdate: true });
         this.platforms = this.physics.add.group({ allowGravity: false, immovable: true, runChildUpdate: true });
         this.blocks = this.physics.add.staticGroup();
+        this.rhythm = this.physics.add.staticGroup();
         this.doors = this.physics.add.staticGroup();
         this.hazards = [];
         this.bridges = [];
 
         // ---------------- NESNELER ----------------
-        for (const c of o.breakables) this.addBlock(c.x, c.y, 'breakable');
-        for (const c of o.rocks) this.addBlock(c.x, c.y, 'rock');
+        for (const c of o.blocks) this.addBlock(c.x, c.y, c.kind);
+        if (o.rhythm.length) this.hazards.push(new RhythmBlocks(this, o.rhythm));
         for (const c of o.platforms) { const p = new MovingPlatform(this, c); this.platforms.add(p); p.setup(); }
         for (const b of o.beams) this.hazards.push(new ElectricBeam(this, b));
         for (const c of o.pillars) this.hazards.push(new FirePillar(this, c));
@@ -154,11 +157,12 @@ export class GameScene extends Phaser.Scene {
     //  KURULUM YARDIMCILARI
     // =================================================================
     addBlock(cx, cy, kind) {
-        const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, kind === 'rock' ? 'rock' : 'breakable');
+        const k = BLOCK_KINDS[kind] || BLOCK_KINDS.breakable;
+        const b = this.blocks.create(cx * TILE + 16, cy * TILE + 16, k.tex);
         b.setDisplaySize(TILE, TILE).refreshBody();
         b.kind = kind;
         b.setDepth(5);
-        attachArt(b, kind === 'rock' ? 'rock' : 'breakable', 5);
+        if (!attachArt(b, k.art, 5) && k.tint) b.setTint(k.color);
         return b;
     }
 
@@ -192,10 +196,25 @@ export class GameScene extends Phaser.Scene {
         this.addBlock(cx, cy, 'rock');
     }
 
-    breakBlock(b) {
+    /** Bloğu kır; silahın bir kırılma hâli görseli varsa kısa süre gösterip söndür. */
+    breakBlock(b, weapon) {
         if (!b.active) return;
-        this.fx.pop(b.x, b.y, b.kind === 'rock' ? 0x9a6b3c : 0xa07850);
+        const k = BLOCK_KINDS[b.kind] || BLOCK_KINDS.breakable;
+        const state = weapon && k.by?.[weapon];
+        this.fx.pop(b.x, b.y, k.color);
+        if (state && hasArt(this, state)) {
+            const img = applyDisplay(this.add.image(b.x, b.y, state), state, { w: TILE, h: TILE }).setDepth(5);
+            this.tweens.add({ targets: img, alpha: 0, delay: 450, duration: 400, onComplete: () => img.destroy() });
+        }
+        Sfx.play(weapon === 'bomba' ? 'explode' : 'deflect');
         b.destroy();
+    }
+
+    /** Silaha özel bloklar: kesici halatı keser, ateş buzu eritir (mermi delip geçer). */
+    shotBreaksBlock(s, b) {
+        if (!s.active || !b.active) return;
+        this.breakBlock(b, s.weapon);
+        if (!s.pierce) s.destroy();
     }
 
     spawnEnemy(c) {
@@ -204,9 +223,21 @@ export class GameScene extends Phaser.Scene {
         const e = new Cls(this, c.x * TILE + 16, c.y * TILE + 16);
         this.enemies.add(e);
         e.setup();
+        if (!e.active) return null; // ör. daha önce yenilmiş ara boss
         // yere otur
         if (e.body.allowGravity) e.y = (c.y + 1) * TILE - e.body.height / 2 - 1;
         return e;
+    }
+
+    /** Ara boss: kamerayı ve oyuncuyu x'ten başlayan tek ekrana kilitle. */
+    lockScreen(x) {
+        this.cameras.main.setBounds(x, 0, GAME_WIDTH, this.mapH);
+        this.physics.world.setBounds(x, 0, GAME_WIDTH, this.mapH, true, true, true, false);
+    }
+
+    unlockScreen() {
+        this.cameras.main.setBounds(0, 0, this.mapW, this.mapH);
+        this.physics.world.setBounds(0, 0, this.mapW, this.mapH, true, true, true, false);
     }
 
     spawnPickup(x, y, type, temporary) {
@@ -238,6 +269,7 @@ export class GameScene extends Phaser.Scene {
         const p = this.player;
         P.add.collider(p, this.layer, null, (pl, tile) => (tile.index === T.LADDER || tile.index === T.ONEWAY) ? !pl.climbing : true);
         P.add.collider(p, this.blocks);
+        P.add.collider(p, this.rhythm);
         P.add.collider(p, this.doors, (pl, door) => this.touchDoor(door));
         P.add.collider(p, this.platforms,
             (pl, plat) => { if (pl.body.bottom <= plat.body.top + 6) pl.ridePlatform = plat; },
@@ -246,12 +278,14 @@ export class GameScene extends Phaser.Scene {
         const gravOnly = (e) => e.body.allowGravity;
         P.add.collider(this.enemies, this.layer, null, gravOnly);
         P.add.collider(this.enemies, this.blocks, null, gravOnly);
+        P.add.collider(this.enemies, this.rhythm, null, gravOnly);
         P.add.overlap(p, this.enemies, (pl, e) => { if (e.harmful) pl.hurt(e.contactDamage, e.x); });
 
         const shotTile = (s, tile) => s.wall !== 'pass' && tile.index !== T.LADDER && tile.index !== T.ONEWAY;
         P.add.overlap(this.playerShots, this.enemies, (s, e) => this.shotHitsEnemy(s, e));
         P.add.collider(this.playerShots, this.layer, (s, t) => this.shotHitsWall(s, t), shotTile);
-        P.add.collider(this.playerShots, this.blocks, (s, b) => this.shotHitsBlock(s, b), (s) => s.wall !== 'pass');
+        P.add.overlap(this.playerShots, this.blocks, (s, b) => this.shotBreaksBlock(s, b), (s, b) => s.weapon !== 'bomba' && breaksBlock(b.kind, s.weapon));
+        P.add.collider(this.playerShots, this.blocks, (s, b) => this.shotHitsBlock(s, b), (s, b) => s.wall !== 'pass' && b.active);
         P.add.collider(this.playerShots, this.doors, (s) => this.shotHitsWall(s), (s) => s.wall !== 'pass');
         P.add.overlap(this.playerShots, this.enemyShots, (a, b) => { if (b.active) { this.fx.pop(b.x, b.y, 0xff9030); b.destroy(); } }, (a) => a.shield);
 
@@ -261,6 +295,7 @@ export class GameScene extends Phaser.Scene {
 
         P.add.collider(this.pickups, this.layer);
         P.add.collider(this.pickups, this.blocks);
+        P.add.collider(this.pickups, this.rhythm);
         P.add.collider(this.pickups, this.platforms);
         P.add.overlap(p, this.pickups, (pl, k) => this.collect(k));
     }

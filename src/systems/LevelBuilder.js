@@ -2,7 +2,7 @@
 //  BÖLÜM KURUCU — ASCII ekranları birleştirip karo verisi + nesne listesi çıkarır.
 // =====================================================================
 import { SCREEN_COLS, SCREEN_ROWS } from '../config/game.js';
-import { CHAR_TO_TILE, ENEMY_CHARS, PICKUP_CHARS } from '../levels/legend.js';
+import { CHAR_TO_TILE, ENEMY_CHARS, PICKUP_CHARS, BLOCK_CHARS } from '../levels/legend.js';
 
 /** Ekranları layout ızgarasına göre birleştirir. null = tamamen dolu duvar ekranı. */
 export function assembleGrid(def) {
@@ -38,10 +38,11 @@ export function parseLevel(def) {
     const o = {
         player: null, boss: null,
         checkpoints: [], doors: [], enemies: [], pickups: [],
-        platforms: [], beams: [], pillars: [], rocks: [], breakables: []
+        platforms: [], beams: [], pillars: [], blocks: [], rhythm: []
     };
     const beamCells = [];
     const doorCells = [];
+    const rhythmCells = [];
 
     for (let y = 0; y < rows; y++) {
         const line = [];
@@ -54,14 +55,14 @@ export function parseLevel(def) {
                 case 'X': o.boss = cell; break;
                 case 'C': o.checkpoints.push(cell); break;
                 case 'D': doorCells.push(cell); break;
-                case 'B': o.breakables.push(cell); break;
-                case 'R': o.rocks.push(cell); break;
+                case 'O': rhythmCells.push(cell); break;
                 case 'M': o.platforms.push({ ...cell, axis: 'x' }); break;
                 case 'V': o.platforms.push({ ...cell, axis: 'y' }); break;
                 case 'Z': beamCells.push(cell); break;
                 case 'F': o.pillars.push(cell); break;
                 default:
-                    if (ENEMY_CHARS[ch]) o.enemies.push({ ...cell, type: ENEMY_CHARS[ch] });
+                    if (BLOCK_CHARS[ch]) o.blocks.push({ ...cell, kind: BLOCK_CHARS[ch] });
+                    else if (ENEMY_CHARS[ch]) o.enemies.push({ ...cell, type: ENEMY_CHARS[ch] });
                     else if (PICKUP_CHARS[ch]) o.pickups.push({ ...cell, type: PICKUP_CHARS[ch] });
             }
         }
@@ -95,6 +96,15 @@ export function parseLevel(def) {
         }
         o.beams.push({ group: group++, cells });
     }
+
+    // Ritim blokları: aynı satırda yan yana O'lar bir grup; gruplar soldan sağa sıra alır
+    rhythmCells.sort((a, b) => a.x - b.x || a.y - b.y);
+    for (const c of rhythmCells) {
+        const g = o.rhythm.find((r) => r.y === c.y && r.x2 === c.x - 1);
+        if (g) g.x2 = c.x;
+        else o.rhythm.push({ x: c.x, x2: c.x, y: c.y });
+    }
+    o.rhythm.forEach((g, i) => { g.order = i; });
 
     o.checkpoints.sort((a, b) => a.x - b.x);
     return { rows, cols, grid, tiles, objects: o };

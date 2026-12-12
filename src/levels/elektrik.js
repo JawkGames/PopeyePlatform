@@ -1,13 +1,13 @@
-// ELEKTRİK KABASAKAL BÖLÜMÜ — dikey tırmanış, merdivenler, elektrik ışınları.
+// ELEKTRİK KABASAKAL BÖLÜMÜ — dikey tırmanış, merdivenler, elektrik ışınları, ritim blokları.
 // layout 2 boyutlu: null olan yerler tamamen duvardır.
 export default {
     id: 'elektrik',
     boss: 'elektrik',
     theme: { bg: 0x101018, solid: 0x44507a, accent: 0xe0c040 },
     layout: [
-        [null, 'e4', 'e5', 'arena'],
-        [null, 'e3', null, null],
-        ['e1', 'e2', null, null]
+        [null, 'e4', 'er', 'e5', 'arena'],
+        [null, 'e3', null, null, null],
+        ['e1', 'e2', null, null, null]
     ],
     screens: {
         e1: [
@@ -55,6 +55,21 @@ export default {
             "....H...............",
             "....H...............",
             "....H..............."
+        ],
+        // ritim blokları: üç grup sırayla yanar, diken çukurunun üstünden ritimle geç
+        er: [
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "##..OO.......OO...##",
+            "##.......OO.......##",
+            "##................##",
+            "##................##",
+            "##^^^^^^^^^^^^^^^^##",
+            "####################"
         ],
         e5: [
             "...................#",

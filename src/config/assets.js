@@ -25,6 +25,7 @@ export const ASSETS = {
     boss_doktor1:  { url: null, shape: 'rect', w: 112, h: 80, color: 0x7a2fd0, face: true },
     boss_doktor2:  { url: null, shape: 'circle', w: 56, h: 56, color: 0xb05cff, face: true },
     boss_guardian: { url: null, shape: 'rect', w: 70, h: 72, color: 0x6a7080, face: true },
+    boss_guardian_iron: { url: null, shape: 'rect', w: 56, h: 84, color: 0x7a5a40, face: true },
 
     // --- Düşmanlar ----------------------------------------------------
     enemy_walker:  { url: null, shape: 'rect', w: 26, h: 24, color: 0xe04848, face: true },
