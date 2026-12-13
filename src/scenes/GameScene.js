@@ -13,13 +13,14 @@ import { T, SOLID_TILES } from '../levels/legend.js';
 import { parseLevel } from '../systems/LevelBuilder.js';
 import { getTilesetKey, attachArt, applyDisplay, setBodyWorldSize, hasArt } from '../systems/Textures.js';
 import { buildTileArt, addBackground, addConveyors } from '../systems/TileArt.js';
+import { addStageLook } from '../systems/StageLook.js';
 import { Controls } from '../systems/Controls.js';
 import { GameState } from '../systems/GameState.js';
 import { Sfx } from '../systems/Sfx.js';
 import { Fx } from '../systems/Fx.js';
 import { Attacks } from '../systems/Attacks.js';
 import { Player } from '../entities/Player.js';
-import { ENEMY_TYPES } from '../entities/Enemy.js';
+import { ENEMY_TYPES, NO_RESPAWN } from '../entities/Enemy.js';
 import { Pickup } from '../entities/Pickup.js';
 import { MovingPlatform } from '../entities/MovingPlatform.js';
 import { ElectricBeam, FirePillar, RhythmBlocks } from '../entities/Hazards.js';
@@ -62,6 +63,7 @@ export class GameScene extends Phaser.Scene {
         this.belts = this.tileArt ? addConveyors(this, lv) : null;
         this.bg = addBackground(this, def.id);
         if (this.bg) this.cameras.main.setBackgroundColor(0x000000);
+        this.look = this.tileArt ? addStageLook(this, lv, def.id) : null;
         // tek yönlü platformlar ve merdiven tepeleri sadece üstten katı
         this.layer.forEachTile((t) => {
             if (t.index === T.ONEWAY) t.setCollision(false, false, true, false, false);
@@ -96,7 +98,13 @@ export class GameScene extends Phaser.Scene {
         if (hasArt(this, 'checkpoint')) {
             for (const c of o.checkpoints) applyDisplay(this.add.image(c.x * TILE + 16, c.y * TILE + 16, 'checkpoint'), 'checkpoint', { w: 8, h: 32 }).setDepth(3);
         }
-        for (const c of o.enemies) this.spawnEnemy(c);
+        // 1987 kuralı: düşmanlar ekrana girince doğar, ekrandan çıkınca silinir,
+        // doğduğu yer ekrandan çıkıp geri gelince yeniden doğar (ara boss, testere hariç).
+        this.spawns = [];
+        for (const c of o.enemies) {
+            if (NO_RESPAWN.has(c.type)) this.spawnEnemy(c);
+            else this.spawns.push({ c, x: c.x * TILE + 16, y: c.y * TILE + 16, e: null, armed: true });
+        }
         for (const c of o.pickups) {
             const key = `${this.stageId}:${c.x},${c.y}`;
             if (c.type === '1up' && GameState.collected?.has(key)) continue;
@@ -227,6 +235,22 @@ export class GameScene extends Phaser.Scene {
         // yere otur
         if (e.body.allowGravity) e.y = (c.y + 1) * TILE - e.body.height / 2 - 1;
         return e;
+    }
+
+    /** Doğma noktaları: kameraya girince düşmanı doğur, uzaklaşınca sil. */
+    updateSpawns() {
+        const v = this.cameras.main.worldView, m = 16, far = 160;
+        for (const sp of this.spawns) {
+            if (sp.e && !sp.e.active) sp.e = null;
+            if (sp.e) {
+                const e = sp.e;
+                if (e.x < v.x - far || e.x > v.right + far || e.y < v.y - far || e.y > v.bottom + far) { e.destroy(); sp.e = null; }
+                continue;
+            }
+            const inView = sp.x > v.x - m && sp.x < v.right + m && sp.y > v.y - m && sp.y < v.bottom + m;
+            if (!inView) { sp.armed = true; continue; }
+            if (sp.armed) { sp.armed = false; sp.e = this.spawnEnemy(sp.c); }
+        }
     }
 
     /** Ara boss: kamerayı ve oyuncuyu x'ten başlayan tek ekrana kilitle. */
@@ -564,16 +588,18 @@ export class GameScene extends Phaser.Scene {
         p.animate(time);
         this.weapons.update();
         if (this.bg) this.bg.follow(this.cameras.main);
+        if (this.look) this.look.update(time, delta);
         if (this.belts) this.belts.update(delta);
         if (!this.intro && !this.ending && !p.dead) GameState.playMs += delta;
         this.hud.updateScore();
         if (this.boss && !this.boss.dead) this.boss.update(time, delta);
         for (const h of this.hazards) h.update(time);
+        if (!this.intro) this.updateSpawns();
 
         // kontrol noktası
         const cps = this.lv.objects.checkpoints;
         for (let i = this.checkpointIndex + 1; i < cps.length; i++) {
-            if (p.x > cps[i].x * TILE) { this.checkpointIndex = i; this.fx.pop(cps[i].x * TILE + 16, cps[i].y * TILE + 16, 0x40ff90); }
+            if (Math.abs(p.x - (cps[i].x * TILE + 16)) < TILE * 1.5 && Math.abs(p.y - (cps[i].y * TILE + 16)) < TILE * 4) { this.checkpointIndex = i; this.fx.pop(cps[i].x * TILE + 16, cps[i].y * TILE + 16, 0x40ff90); }
         }
 
         // kapıdan geçiş bitti mi

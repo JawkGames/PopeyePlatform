@@ -2,6 +2,15 @@
 
 Mobil öncelikli 2D aksiyon platform oyunu. **Phaser 4** (yerel kopya `lib/phaser.esm.min.js`, derleme yok).
 
+## v0.05 — 1987 bölüm temposu + 2018 tarzı sahne
+- Bölüm uzunlukları 1987 klasiğine göre: kesici 12, taş 12, buz 13, bomba 11, ateş 13 (ortada aşağı iniş), elektrik 14 (uzun dikey tırmanış), kale 16 ekran + boss odası. Harita ve düşmanlar bizim; eski gizli odalar yerinde.
+- Fizik (`config/game.js` PLAYER): yürüme 165, zıplama -615, oyuncuya ek yerçekimi 300 (toplam 1800), en çok düşme 720, değişken zıplama kesimi -100. Ana mermi 480 px/sn.
+- Düşmanlar ekrana girince doğar, ekrandan çıkınca silinir, yeri ekrandan çıkıp gelince yeniden doğar (ara boss, testere, üretici hariç) — `GameScene.updateSpawns`.
+- Düşman davranışları (`entities/Enemy.js`, sayılar `B` tablosunda): baretli yengeç saklanır/üç yöne ateş; dron süzülür, üstüne gelince dalar; vidalı kule menzilde açılıp 5 yöne iki kez ateş (tavandaki aşağı ateşler); pire kısa sık sıçrar; kalkanlı korsan önden mermiyi seker, kalkanı indirip 3 mermi atar, sen ateş edince zıplar; testere aynı kattaysan hızlanır; makas kuş düz hatta dalgalanır; ezici 2 alçak 1 yüksek sıçrar.
+- Yeni harf `u`: görünmez üretici, ekrandayken sağdan dalga düşmanı salar (buzda penguen, diğerlerinde makas kuş), aynı anda en çok 2.
+- Kontrol noktası artık bayrağa değince alınır (dikey bölümler için).
+- Görünüm (`systems/StageLook.js`): pus katmanı, temaya göre kodla çizilen orta plan silüetleri (tersane vinçleri, taş ocağı, santral direkleri, buzul, dökümhane bacaları, cephanelik, kale kuleleri) ayrı hızda kayar; iç mekân ekranlarında koyu arka duvar, karoların dibinde yumuşak gölge; karakter ve düşman altında zemin gölgesi; hava efekti (sis, toz, yağmur, kar, kıvılcım, duman); vinyet.
+
 ## Birleşik sürüm (v0.04)
 - Oynanış ve kod: Claude'un Phaser 4 sürümü (`src/`).
 - Görseller ve animasyonlar: Gemini sürümünün çizimleri (`assets/`), oyuna hazır kesilmiş hâli `assets/game/`.

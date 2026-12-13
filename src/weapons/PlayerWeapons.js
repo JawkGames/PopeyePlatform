@@ -95,7 +95,7 @@ export class PlayerWeapons {
 const FIRE = {
     buster(p) {
         if (this.count('buster') >= PLAYER.maxShots) return false;
-        this.shot('bullet', { weapon: 'buster', vx: p.facing * 380, life: 2000, body: [8, 8] });
+        this.shot('bullet', { weapon: 'buster', vx: p.facing * 480, life: 1500, body: [8, 8] });
         Sfx.play('shoot');
         return true;
     },

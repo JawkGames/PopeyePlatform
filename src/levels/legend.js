@@ -29,6 +29,7 @@
 //   b  bombacı     s  testere (yok edilemez, ±3 karo gider)
 //   k  makas kuş (havada takip eder)   g  penguen (aynı hizada kayarak saldırır)
 //   q  ezici (sıçrar, inince yer sarsılır)   y  kıvılcım (yerde devriye, atılır)
+//   u  üretici (görünmez; ekrandayken sağdan dalga düşmanı salar)
 //   G  DEMİR KORUYUCU (ara boss: yaklaşınca ekran kilitlenir, yenince açılır)
 //
 //  TOPLANABİLİR
@@ -64,7 +65,7 @@ export const DEADLY_TILES = [T.SPIKE, T.LAVA];
 
 export const ENEMY_CHARS = {
     w: 'walker', f: 'flyer', t: 'turret', j: 'jumper', b: 'bomber', s: 'saw',
-    k: 'bird', g: 'penguin', q: 'crusher', y: 'spark', G: 'guardian'
+    k: 'bird', g: 'penguin', q: 'crusher', y: 'spark', u: 'spawner', G: 'guardian'
 };
 
 /** Kırılabilir blok harfleri → blok türü (config: GameScene BLOCK_KINDS). */

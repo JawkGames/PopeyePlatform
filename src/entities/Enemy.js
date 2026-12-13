@@ -82,7 +82,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     /** Hasar al. Dönüş: 'hit' | 'deflect' */
     hurt(dmg, shot) {
-        if (this.invulnerable || this.isShielded?.()) { Sfx.play('deflect'); return 'deflect'; }
+        if (this.invulnerable || this.isShielded?.(shot)) { Sfx.play('deflect'); return 'deflect'; }
         if (shot && shot.weapon === 'buz') this.freeze(2600);
         this.hp -= dmg;
         Sfx.play('enemyHit');
@@ -123,115 +123,264 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 }
 
 // ---------------------------------------------------------------------
+//  DÜŞMAN DAVRANIŞLARI — 1987 klasiğinin bölüm içi davranış kalıpları,
+//  kendi karakterlerimizle. Sayılar tek tabloda (B), ince ayar oradan.
+// ---------------------------------------------------------------------
+export const B = {
+    bullet: 220,                                       // düşman mermisi hızı
+    walker:  { hp: 1, contact: 2, wake: 170, hide: 1300, peek: 520, walk: 650, speed: 70, spread: 0.3 },
+    flyer:   { hp: 1, contact: 3, hover: 70, dive: 210, rise: 150, trigger: 110 },
+    turret:  { hp: 3, contact: 2, range: 240, closed: 1500, open: 900, volleys: 2 },
+    jumper:  { hp: 1, contact: 2, wait: 260, low: -330, high: -540, vx: 115 },
+    bomber:  { hp: 8, contact: 4, guard: 1600, gap: 220, shots: 3, jump: -430 },
+    saw:     { contact: 4, slow: 60, fast: 175, range: 3 },
+    wave:    { hp: 1, contact: 3, vx: 115, amp: 38, period: 1300 },
+    spawner: { every: 1500, max: 2 },
+    crusher: { hp: 16, contact: 8, wait: 520, low: -380, high: -620, lowVx: 125, highVx: 90, range: 330 },
+    penguin: { hp: 3, contact: 3 },
+    spark:   { hp: 3, contact: 3 }
+};
+
+/** Baretli yengeç: baretin altına saklanır (mermi seker), oyuncu yaklaşınca
+ *  başını kaldırıp üç yöne ateş eder, birkaç adım yürür, yine saklanır. */
 class Walker extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_walker', { hp: 3, contact: 3 }); }
-    think() {
-        if (this.onGround && this.blockedAhead()) this.face(-this.facing);
-        this.body.setVelocityX(this.facing * 55);
-    }
-    pose() { return 'met_walk'; }
-}
-
-class Flyer extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_flyer', { hp: 1, contact: 3, gravity: false }); }
-    onSetup() { this.baseY = this.y; }
+    constructor(s, x, y) { super(s, x, y, 'enemy_walker', { hp: B.walker.hp, contact: B.walker.contact }); }
+    onSetup() { this.state = 'hide'; this.until = 0; }
+    isShielded() { return this.state === 'hide'; }
     think(time) {
-        const dx = this.player.x - this.x;
-        this.face(dx < 0 ? -1 : 1);
-        const vx = Phaser.Math.Clamp(dx, -85, 85);
-        const targetY = Phaser.Math.Linear(this.baseY, this.player.y, 0.5);
-        const vy = Math.sin(time / 260) * 70 + Phaser.Math.Clamp(targetY - this.y, -40, 40);
-        this.body.setVelocity(vx, vy);
-    }
-    pose(time) { return this.body.velocity.y > 60 ? 'drone_dive' : (Math.floor(time / 110) % 2 ? 'drone_1' : 'drone_2'); }
-}
-
-class Turret extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_turret', { hp: 4, contact: 2 }); }
-    onSetup() { this.body.setImmovable(true); this.nextFire = 0; this.open = false; }
-    isShielded() { return !this.open; }
-    think(time) {
-        this.body.setVelocityX(0);
-        const cycle = 2600;
-        const t = (time + this.x) % cycle;
-        const wasOpen = this.open;
-        this.open = t > 1500;
-        if (!this.art) this.setAlpha(this.open ? 1 : 0.55);
-        this.facePlayer();
-        if (this.open && !wasOpen && Math.abs(this.player.x - this.x) < 300) {
-            for (const off of [-0.25, 0, 0.25]) this.shootAt('enemy_bullet', 170, { angleOffset: off, damage: 2 });
+        const c = B.walker;
+        const near = Math.abs(this.player.x - this.x) < c.wake;
+        if (this.state === 'hide') {
+            this.body.setVelocityX(0);
+            if (!this.until) this.until = time + c.hide;
+            if (near && time > this.until) {
+                this.state = 'peek'; this.until = time + c.peek; this.facePlayer();
+                for (const off of [-c.spread, 0, c.spread]) {
+                    spawnShot(this.scene, this.scene.enemyShots, this.x + this.facing * 8, this.y - 2, 'enemy_bullet', {
+                        owner: 'enemy', damage: 2, vx: this.facing * Math.cos(off) * B.bullet, vy: Math.sin(off) * B.bullet
+                    });
+                }
+               
+            }
+        } else if (this.state === 'peek') {
+            this.body.setVelocityX(0);
+            if (time > this.until) { this.state = 'walk'; this.until = time + c.walk; }
+        } else {
+            if (this.onGround && this.blockedAhead()) this.face(-this.facing);
+            this.body.setVelocityX(this.facing * c.speed);
+            if (time > this.until) { this.state = 'hide'; this.until = time + c.hide; }
         }
+    }
+    pose() { return this.state === 'hide' ? 'met_hide' : this.state === 'peek' ? 'met_shoot' : 'met_walk'; }
+}
+
+/** Pervaneli dron: yüksekte süzülür, oyuncunun üstüne gelince çapraz dalış yapıp
+ *  aynı yönde yükselerek uzaklaşır, sonra yeniden yaklaşır. Duvarlardan geçer. */
+class Flyer extends Enemy {
+    constructor(s, x, y) { super(s, x, y, 'enemy_flyer', { hp: B.flyer.hp, contact: B.flyer.contact, gravity: false }); }
+    onSetup() { this.baseY = this.y; this.state = 'hover'; this.dir = -1; }
+    think(time) {
+        const c = B.flyer;
+        const dx = this.player.x - this.x;
+        if (this.state === 'hover') {
+            this.dir = dx < 0 ? -1 : 1;
+            this.face(this.dir);
+            this.body.setVelocity(this.dir * c.hover, (this.baseY - this.y) * 3 + Math.sin(time / 220) * 30);
+            if (Math.abs(dx) < c.trigger && this.player.y > this.y + 20) {
+                this.state = 'dive';
+                const ty = this.player.y - 4, tx = this.player.x;
+                const d = Math.hypot(tx - this.x, ty - this.y) || 1;
+                this.body.setVelocity((tx - this.x) / d * c.dive, (ty - this.y) / d * c.dive);
+                this.diveY = ty;
+            }
+        } else if (this.state === 'dive') {
+            if (this.y >= this.diveY - 2) this.state = 'rise';
+        } else {
+            this.body.setVelocity(this.dir * c.rise, -c.rise);
+            if (this.y <= this.baseY) { this.y = this.baseY; this.state = 'hover'; }
+        }
+    }
+    pose(time) { return this.state === 'dive' ? 'drone_dive' : (Math.floor(time / 110) % 2 ? 'drone_1' : 'drone_2'); }
+}
+
+/** Vidalı kule: kapalıyken zırhlı. Oyuncu menzile girince açılır, iki kez beş yöne
+ *  yelpaze ateşler, kapanır. Tavana yapışık olanı (üstü dolu hücre) aşağı ateşler. */
+class Turret extends Enemy {
+    constructor(s, x, y) { super(s, x, y, 'enemy_turret', { hp: B.turret.hp, contact: B.turret.contact }); }
+    onSetup() {
+        this.body.setImmovable(true);
+        this.open = false; this.until = 0; this.volley = 0;
+        this.ceiling = this.scene.isSolidAt(this.x, this.y - TILE) && !this.scene.isSolidAt(this.x, this.y + TILE);
+        if (this.ceiling) {
+            this.body.setAllowGravity(false);
+            this.setFlipY(true);
+            this.y = Math.floor(this.y / TILE) * TILE + this.body.height / 2 + 1;
+        }
+    }
+    isShielded() { return !this.open; }
+    fan() {
+        const up = this.ceiling ? 1 : -1;
+        for (const a of [0, 0.25, 0.5, 0.75, 1]) {
+            const r = a * Math.PI;
+            spawnShot(this.scene, this.scene.enemyShots, this.x, this.y + up * 6, 'enemy_bullet', {
+                owner: 'enemy', damage: 2, vx: Math.cos(r) * B.bullet * 0.85, vy: up * Math.sin(r) * B.bullet * 0.85
+            });
+        }
+       
+    }
+    think(time) {
+        const c = B.turret;
+        this.body.setVelocityX(0);
+        if (!this.art) this.setAlpha(this.open ? 1 : 0.55);
+        if (!this.until) this.until = time + c.closed;
+        if (time < this.until) return;
+        if (!this.open) {
+            if (Math.abs(this.player.x - this.x) > c.range) return;
+            this.open = true; this.volley = 0;
+        }
+        if (this.volley < c.volleys) { this.fan(); this.volley++; this.until = time + c.open / c.volleys; }
+        else { this.open = false; this.until = time + c.closed; }
     }
     pose() { return this.open ? 'turret_fire' : 'turret_closed'; }
 }
 
+/** Yaylı pire: oyuncuya doğru kısa ve sık seker, her üçüncüsü yüksek. */
 class Jumper extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_jumper', { hp: 2, contact: 3 }); }
-    onSetup() { this.landedAt = 0; }
+    constructor(s, x, y) { super(s, x, y, 'enemy_jumper', { hp: B.jumper.hp, contact: B.jumper.contact }); }
+    onSetup() { this.landedAt = 0; this.n = 0; }
     think(time) {
-        if (this.onGround) {
-            this.body.setVelocityX(0);
-            if (!this.landedAt) this.landedAt = time;
-            if (time - this.landedAt > 750) {
-                this.facePlayer();
-                this.body.setVelocity(this.facing * 115, -470);
-                this.landedAt = 0;
-            }
+        const c = B.jumper;
+        if (!this.onGround) return;
+        this.body.setVelocityX(0);
+        if (!this.landedAt) this.landedAt = time;
+        if (time - this.landedAt > c.wait && Math.abs(this.player.x - this.x) < 300) {
+            this.facePlayer();
+            this.n++;
+            this.body.setVelocity(this.facing * c.vx, this.n % 3 ? c.low : c.high);
+            this.landedAt = 0;
         }
     }
     pose() { return this.onGround ? 'hopper_crouch' : (this.body.velocity.y < 0 ? 'hopper_leap' : 'hopper_burst'); }
 }
 
+/** Kalkanlı korsan: kalkanı önündeyken önden gelen mermiyi seker. Kalkanı indirip
+ *  arka arkaya üç mermi atar. Oyuncu ateş edince bazen zıplar. Bomba bölümünde
+ *  her üçüncü saldırısı el bombasıdır. */
 class Bomber extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_bomber', { hp: 3, contact: 3 }); }
-    onSetup() { this.nextThrow = 0; }
+    constructor(s, x, y) { super(s, x, y, 'enemy_bomber', { hp: B.bomber.hp, contact: B.bomber.contact, score: 400 }); }
+    onSetup() {
+        this.until = 0; this.firing = 0; this.n = 0;
+        this.onShoot = () => {
+            if (this.active && this.onGround && !this.firing && this.nearCamera(0) && Math.random() < 0.45) this.body.setVelocityY(B.bomber.jump);
+        };
+        this.scene.events.on('player-shoot', this.onShoot);
+        const sc = this.scene;
+        this.once('destroy', () => sc.events.off('player-shoot', this.onShoot));
+    }
+    isShielded(shot) {
+        if (this.firing || !shot || !shot.body) return false;
+        return Math.sign(shot.body.velocity.x || (shot.x - this.x)) === -this.facing;
+    }
     think(time) {
-        this.body.setVelocityX(0);
-        this.facePlayer();
-        if (!this.nextThrow) this.nextThrow = time + 1200;
-        if (time > this.nextThrow && Math.abs(this.player.x - this.x) < 330) {
-            this.nextThrow = time + 2400;
-            this.scene.attacks.lobBomb(this, this.player.x, { damage: 4, radius: 40, flight: 0.85 });
-            this.firedAt = time;
+        const c = B.bomber;
+        if (this.onGround) this.body.setVelocityX(0);
+        if (!this.firing) this.facePlayer();
+        if (!this.until) this.until = time + c.guard;
+        if (time < this.until || Math.abs(this.player.x - this.x) > 340) return;
+        if (!this.firing) {
+            this.n++;
+            if (this.scene.stageId === 'bomba' && this.n % 3 === 0) {
+                this.scene.attacks.lobBomb(this, this.player.x, { damage: 4, radius: 40, flight: 0.85 });
+                this.until = time + c.guard; this.firedAt = time;
+                return;
+            }
+            this.firing = c.shots;
         }
+        spawnShot(this.scene, this.scene.enemyShots, this.x + this.facing * 14, this.y - 4, 'enemy_bullet', { owner: 'enemy', damage: 2, vx: this.facing * B.bullet, vy: 0 });
+       
+        this.firedAt = time;
+        this.firing--;
+        this.until = time + (this.firing ? c.gap : c.guard);
     }
     pose(time) {
         if (!this.onGround) return 'corsair_jump';
-        return time - (this.firedAt || -9999) < 450 ? 'corsair_fire' : 'corsair_shield';
+        return this.firing || time - (this.firedAt || -9999) < 260 ? 'corsair_fire' : 'corsair_shield';
     }
 }
 
+/** Testere: rayında gider gelir, yok edilemez; oyuncu aynı kattaysa hızlanır. */
 class Saw extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'saw', { hp: 999, contact: 6, gravity: false, invulnerable: true, noDrop: true }); }
-    onSetup() { this.minX = this.x - 3 * TILE; this.maxX = this.x + 3 * TILE; this.dir = 1; }
+    constructor(s, x, y) { super(s, x, y, 'saw', { hp: 999, contact: B.saw.contact, gravity: false, invulnerable: true, noDrop: true }); }
+    onSetup() { this.minX = this.x - B.saw.range * TILE; this.maxX = this.x + B.saw.range * TILE; this.dir = 1; }
     nearCamera() { return true; }
     think(time, delta) {
         if (this.x >= this.maxX) this.dir = -1;
         if (this.x <= this.minX) this.dir = 1;
-        this.body.setVelocity(this.dir * 90, 0);
-        this.angle += this.dir * 540 * delta / 1000;
+        const fast = Math.abs(this.player.body.bottom - this.body.bottom) < 18;
+        const v = fast ? B.saw.fast : B.saw.slow;
+        this.body.setVelocity(this.dir * v, 0);
+        this.angle += this.dir * v * 6 * delta / 1000;
     }
     freeze() { /* testere donmaz */ }
 }
 
 // ---------------- Gemini sürümünden gelen düşmanlar ----------------
 
-/** Makas kuşu: oyuncuya doğru sallanarak süzülür. */
+/** Makas kuşu: yatayda düz bir hatta dalgalanarak uçar (takip etmez), duvardan geçer. */
 class Bird extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_bird', { hp: 2, contact: 3, gravity: false, score: 200 }); }
+    constructor(s, x, y, key = 'enemy_bird') { super(s, x, y, key, { hp: B.wave.hp, contact: B.wave.contact, gravity: false, score: 200 }); }
+    onSetup() { this.baseY = this.y; this.dir = 0; this.t0 = 0; }
     think(time) {
-        const dx = this.player.x - this.x, dy = this.player.y - 6 - this.y;
-        const d = Math.hypot(dx, dy) || 1;
-        const sp = 128;
-        this.face(dx < 0 ? -1 : 1);
-        this.body.setVelocity(dx / d * sp, dy / d * sp + Math.sin(time / 140 + this.x) * 60);
+        const c = B.wave;
+        if (!this.dir) { this.dir = this.player.x < this.x ? -1 : 1; this.t0 = time; this.face(this.dir); }
+        const ph = (time - this.t0) / c.period * Math.PI * 2;
+        this.body.setVelocityX(this.dir * c.vx);
+        this.y = this.baseY + Math.sin(ph) * c.amp;
+        this.body.setVelocityY(0);
     }
-    pose() { return 'cutter_bird'; }
+    pose() { return this.texKey === 'enemy_penguin' ? 'penguin_slide' : 'cutter_bird'; }
+}
+
+/** Dalga düşmanı: üreticiden doğar, ekrandan çıkınca kendini siler. */
+class Wave extends Bird {
+    think(time, delta) {
+        super.think(time, delta);
+        const v = this.scene.cameras.main.worldView;
+        if (this.x < v.x - 80 || this.x > v.right + 80) this.destroy();
+    }
+    nearCamera() { return true; }
+}
+
+/** Görünmez üretici (legend u): kameradayken ekranın sağ kenarından dalga düşmanı salar. */
+class Spawner extends Enemy {
+    constructor(s, x, y) { super(s, x, y, 'enemy_bird', { hp: 1, contact: 0, gravity: false, invulnerable: true, noDrop: true }); }
+    setup() {
+        this.setVisible(false);
+        this.body.enable = false;
+        this.next = 0; this.kids = [];
+        this.waveKey = this.scene.stageId === 'buz' ? 'enemy_penguin' : 'enemy_bird';
+        return this;
+    }
+    get harmful() { return false; }
+    update(time) {
+        if (!this.active || this.scene.intro) return;
+        const v = this.scene.cameras.main.worldView;
+        if (this.x < v.x || this.x > v.right + TILE || this.y < v.y || this.y > v.bottom) return;
+        this.kids = this.kids.filter((k) => k.active);
+        if (time < this.next || this.kids.length >= B.spawner.max) return;
+        this.next = time + B.spawner.every;
+        const y = Phaser.Math.Clamp(this.y + Phaser.Math.Between(-1, 1) * 20, v.y + 40, v.bottom - 40);
+        const k = new Wave(this.scene, v.right + 14, y, this.waveKey);
+        this.scene.enemies.add(k);
+        k.setup();
+        k.dir = -1; k.face(-1);
+        this.kids.push(k);
+    }
 }
 
 /** Buz pengueni: yavaş yürür, oyuncuyla aynı hizaya gelince karnı üstünde kayar. */
 class Penguin extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_penguin', { hp: 4, contact: 4, score: 250 }); }
+    constructor(s, x, y) { super(s, x, y, 'enemy_penguin', { hp: B.penguin.hp, contact: B.penguin.contact, score: 250 }); }
     onSetup() { this.sliding = false; this.rest = 0; }
     think(time) {
         if (!this.onGround) return;
@@ -252,28 +401,30 @@ class Penguin extends Enemy {
     pose(time) { return this.sliding ? 'penguin_slide' : (Math.floor(time / 220) % 2 ? 'penguin_1' : 'penguin_2'); }
 }
 
-/** Ezici: ağır, çok canlı; oyuncunun üstüne sıçrar, inince ekran sarsılır. */
+/** Ezici (tek gözlü dev): oyuncuya doğru iki alçak bir yüksek sıçrar; yüksek
+ *  sıçrayıştan inince yer sarsılır. Çok canlıdır, değmesi ağır yaralar. */
 class Crusher extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_crusher', { hp: 12, contact: 6, score: 800 }); }
-    onSetup() { this.next = 0; this.landAt = 0; this.air = false; }
+    constructor(s, x, y) { super(s, x, y, 'enemy_crusher', { hp: B.crusher.hp, contact: B.crusher.contact, score: 800 }); }
+    onSetup() { this.landAt = 0; this.air = false; this.n = 0; this.high = false; }
     think(time) {
-        if (this.onGround) {
-            this.body.setVelocityX(0);
-            if (this.air) {
-                this.air = false;
-                this.landAt = time;
+        const c = B.crusher;
+        if (!this.onGround) return;
+        this.body.setVelocityX(0);
+        if (this.air) {
+            this.air = false;
+            this.landAt = time;
+            if (this.high) {
                 this.scene.cameras.main.shake(160, 0.006);
                 Sfx.play('stomp');
-                this.player.stun?.(350);
+                if (this.player.onGround) this.player.stun?.(350);
             }
-            if (!this.next) this.next = time + 1300;
-            if (time > this.next && Math.abs(this.player.x - this.x) < 300) {
-                this.facePlayer();
-                const dx = Phaser.Math.Clamp(this.player.x - this.x, -160, 160);
-                this.body.setVelocity(dx * 0.9, -520);
-                this.air = true;
-                this.next = 0;
-            }
+        }
+        if (time - this.landAt > c.wait && Math.abs(this.player.x - this.x) < c.range) {
+            this.facePlayer();
+            this.n++;
+            this.high = this.n % 3 === 0;
+            this.body.setVelocity(this.facing * (this.high ? c.highVx : c.lowVx), this.high ? c.high : c.low);
+            this.air = true;
         }
     }
     pose(time) {
@@ -284,7 +435,7 @@ class Crusher extends Enemy {
 
 /** Yer kıvılcımı: zeminde gezer, aynı sırada oyuncuyu görünce hızla atılır. */
 class Spark extends Enemy {
-    constructor(s, x, y) { super(s, x, y, 'enemy_spark', { hp: 4, contact: 3, score: 300 }); }
+    constructor(s, x, y) { super(s, x, y, 'enemy_spark', { hp: B.spark.hp, contact: B.spark.contact, score: 300 }); }
     onSetup() { this.dash = false; }
     think() {
         if (!this.onGround) return;
@@ -298,5 +449,8 @@ class Spark extends Enemy {
 
 export const ENEMY_TYPES = {
     walker: Walker, flyer: Flyer, turret: Turret, jumper: Jumper, bomber: Bomber, saw: Saw,
-    bird: Bird, penguin: Penguin, crusher: Crusher, spark: Spark
+    bird: Bird, penguin: Penguin, crusher: Crusher, spark: Spark, spawner: Spawner
 };
+
+/** Bölüm içinde ekrandan çıkıp geri gelince yeniden doğmayan türler. */
+export const NO_RESPAWN = new Set(['guardian', 'saw', 'spawner']);

@@ -7,7 +7,7 @@
 export const GAME_TITLE = 'POPEYE';
 
 /** Ekranda görünen sürüm (her değişiklikte artır). */
-export const VERSION = 'v0.04';
+export const VERSION = 'v0.05';
 
 /**
  * Çizim ölçeği: oyun mantığı 640x360'ta çalışır, ekran 2 kat çözünürlükte (1280x720) çizilir.
@@ -34,9 +34,11 @@ export const PHYS = {
 export const PLAYER = {
     bodyW: 22,          // çarpışma kutusu
     bodyH: 28,
-    speed: 160,         // yürüme hızı
-    jump: -560,         // zıplama gücü (yaklaşık 3 karo yükseklik)
-    jumpCut: -180,      // zıplama tuşu erken bırakılırsa hız buna düşer (değişken zıplama)
+    speed: 165,         // yürüme hızı (1987 ölçüsü: 5.2 karo/sn)
+    jump: -615,         // zıplama gücü (yaklaşık 3.3 karo yükseklik)
+    jumpCut: -100,      // zıplama tuşu erken bırakılırsa hız buna düşer (değişken zıplama, keskin kesilir)
+    gravityExtra: 300,  // oyuncuya özel ek yerçekimi (toplam 1800: kısa, keskin zıplama)
+    maxFall: 720,       // oyuncunun en yüksek düşme hızı
     climbSpeed: 120,    // merdiven hızı
     iceAccel: 260,      // buzda hızlanma (düşük = daha kaygan)
     iceDecel: 140,      // buzda yavaşlama

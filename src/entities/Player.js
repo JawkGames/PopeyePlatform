@@ -19,7 +19,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         scene.physics.add.existing(this);
         applyDisplay(this, 'player');
         setBodyWorldSize(this, PLAYER.bodyW, PLAYER.bodyH);
-        this.body.setMaxVelocityY(PHYS.maxFall);
+        this.body.setMaxVelocityY(PLAYER.maxFall ?? PHYS.maxFall);
+        this.body.setGravityY(PLAYER.gravityExtra || 0);
         this.setCollideWorldBounds(true);
         this.setDepth(10);
 
